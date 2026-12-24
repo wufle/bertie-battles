@@ -1,0 +1,8 @@
+node_modules/
+dist/
+android/out/
+android/assets/
+*.keystore
+*.idsig
+javac.*.args
+node_modules

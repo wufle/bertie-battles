@@ -1,0 +1,12 @@
+export default async ({ page, shot, run }) => {
+  const st = () => page.evaluate(() => JSON.stringify({ n: G.name, S: G.cur.S | 0, v: +(G.cur.v ?? 0).toFixed(1), d: +(G.cur.d ?? 0).toFixed(2), c: G.cur.cond | 0, view: G.cur.view, w: G.cur.stats?.waves, p: G.paused, trip: G.trip }));
+  await page.evaluate(() => { G.trip = { pack: 0.8, scope: true }; G.go('drive'); }); await run(0.2); await page.click('.card .btn.primary');
+  const cdp = await page.context().newCDPSession(page); // real multi-touch: steer with one thumb, GO with the other
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 85, y: 330, id: 1 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 85, y: 330, id: 1 }, { x: 845, y: 330, id: 2 }] });
+  await run(4); console.log('go held', await st()); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 110, y: 330, id: 1 }, { x: 845, y: 330, id: 2 }] }); await run(0.6); console.log('steered right', await st()); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await run(0.5); console.log('released', await st());
+  await page.click('.act.wave'); await page.click('.act.horn'); for (const n of [1, 2]) { await page.click('.tr .ic >> nth=0'); await run(1); await shot('view' + n); console.log('view', await st()); }
+  await page.click('.tr .ic >> nth=1'); console.log('paused', await st()); await shot('paused'); await page.click('.card .btn.primary'); console.log('resumed', await st());
+  await page.evaluate(() => { G.cur.S = 5000; G.cur.cp = 4990; G.cur.hurt(200, 'test'); }); await run(0.3); await page.waitForTimeout(1100); await shot('dead'); await page.click('.card .btn.primary'); await run(0.3); await shot('retry'); console.log('retry', await st()); if (await page.$('.card .btn.primary')) await page.click('.card .btn.primary');
+  await page.evaluate(() => { G.auto = () => ({ steer: Math.max(-1, Math.min(1, (-1.85 - G.cur.d) * 0.55 - G.cur.psi * 3)), go: false, brake: false }); G.cur.S = 10120; G.cur.cond = 80; }); await run(3); await shot('arrive'); await run(9); await page.waitForTimeout(1500); await run(0.5); await shot('finish'); console.log('finish', await st());
+  console.log(await page.evaluate(() => document.querySelector('.card')?.innerText)); await page.evaluate(() => { G.auto = null; }); await page.click('.card .btn.primary'); await run(0.3); await shot('topark'); console.log('next', await st());
+};
