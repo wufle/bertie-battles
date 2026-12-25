@@ -52,11 +52,11 @@ export class Kids {
   get bubble() { const s = this.G.sat && SEATS[this.who]; this.G.shark.localToWorld(s ? this.at.set(s[0], s[1] + 0.17, s[2]) : this.at.set(0, 1.7, 0.5)); return { el: this.el, on: this.el.classList.contains('show'), at: this.at }; }
   speak(first) { const i = this.who = first ? Math.floor(Math.random() * 2) : 1 - this.who, pool = first ? this.lines.filter(q => !this.said.includes(q)) : BACK, line = pick(pool.length ? pool : this.lines); if (first) this.said = [...this.said, line].slice(-6); const [name, cls, svg] = GIRLS[i]; this.el.className = `bubble kid ${cls}`; this.el.innerHTML = `${svg}<div><b>${name}</b>${line}</div>`; void this.el.offsetWidth; this.el.classList.add('show'); this.till = this.t + 1.9; this.again = this.t + 2.1; A.S.kid(i); }
   start() { this.on = 1; this.end = this.t + 7.5; this.btn.classList.add('show'); this.speak(true); vibrate(30); }
-  settle() { if (!this.on) return; this.stop(18 + Math.random() * 10); flash(`<small>"${pick(HUSH)}"</small>`, 'walk', 1300); A.S.tap(); }
+  settle() { if (!this.on) return; this.stop(38 + Math.random() * 20); flash(`<small>"${pick(HUSH)}"</small>`, 'walk', 1300); A.S.tap(); }
   stop(gap) { this.on = 0; this.next = this.t + gap; this.till = 0; this.btn.classList.remove('show'); }
   /** Returns how far to tug the steering, -1 to 1. */
   update(dt, live, calm = false) {
-    this.t += dt; if (!live) { if (this.on) this.stop(8); } else if (!this.on) { if (this.t > this.next && !calm) this.start(); } else { if (this.t > this.again) this.speak(false); if (this.t > this.end) this.stop(10 + Math.random() * 7); }
+    this.t += dt; if (!live) { if (this.on) this.stop(16); } else if (!this.on) { if (this.t > this.next && !calm) this.start(); } else { if (this.t > this.again) this.speak(false); if (this.t > this.end) this.stop(28 + Math.random() * 13); }
     const want = this.on ? clamp(0.45 + (this.t - this.end + 7.5) * 0.12, 0, 1) : 0; this.k += clamp(want - this.k, -dt * 2.2, dt * 1.2); if (this.t > this.till) this.el.classList.remove('show'); this.haze.style.opacity = this.k * 0.8; return Math.sin(this.t * 2.1) * 0.09 * this.k;
   }
   /** Call after the camera is aimed. size: metres of sway at full noise. */

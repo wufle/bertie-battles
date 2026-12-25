@@ -38,7 +38,7 @@ export class Hitch {
   constructor(G) {
     this.G = G; const s = this.scene = new THREE.Scene(); this.sky = new Sky(s, G.renderer, { shadow: 15, far: 230 }); this.sky.set('morning'); this.cam = new THREE.PerspectiveCamera(50, 1, 0.2, 900);
     const { obs, bin } = buildStreet(s); this.obs = obs; this.bin = bin;
-    this.blokes = [['Next door', { seated: false, hat: 'bucket', hatCol: 0xe6e0cf, shirt: 0x4b8aa0, belly: 0.26 }, -13.2, 3.6], ['Kerry', P.LADIES.kerry, -2.2, -9.6]].map(([name, o, x, z]) => { const b = P.makeBloke(o); b.name = name; b.mood = ''; b.position.set(x, 0, z); s.add(b); return b; });
+    this.blokes = [['Next door', { seated: false, hat: 'bucket', hatCol: 0xe6e0cf, bare: true, belly: 0.06 }, 2.6, 3.1], ['Kerry', P.LADIES.kerry, -2.2, -9.6]].map(([name, o, x, z]) => { const b = P.makeBloke(o); b.name = name; b.mood = ''; b.position.set(x, 0, z); s.add(b); return b; });
     this.tan = P.makeBloke(P.LADIES.tanya); s.add(this.tan); this.blokes[1].scale.setScalar(0.92);
     this.cars = [P.makeCar('wagon', 0x3b5a78), P.makeCar('ute', 0xf0f0ee)]; this.cars[0].name = 'Bloke in the wagon'; this.cars[1].name = 'Tradie in the ute'; for (const c of this.cars) { c.visible = false; s.add(c); }
     this.ring = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.95, depthTest: false }); for (const [r0, r1] of [[0.26, 0.33], [0.05, 0.09]]) { const q = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 32), m); q.rotation.x = -Math.PI / 2; q.renderOrder = 5; this.ring.add(q); } this.ring.position.set(CUP[0], 0.62, CUP[1]); s.add(this.ring);
@@ -54,7 +54,7 @@ export class Hitch {
   exit() { this.scene.remove(this.G.shark, this.G.bertie); A.quiet(); clearHud(); }
   ui() {
     clearHud(); this.ctl = controls({ go: 'DRIVE', brake: 'REVERSE' }); const h = hud(), top = el('div', 'topbar', '', h); this.uPat = el('div', 'cond', '<b>Neighbours</b><div class="bar"><i></i></div>', top); this.uInfo = el('div', 'chip', '', top); const r = el('div', 'tr', '', top); this.uClean = el('div', 'pts', '100', r); this.uClean.setAttribute('aria-label', 'Tidy driving points');
-    onTap(el('button', 'ic viewbtn', 'View', r), () => { this.view = (this.view + 1) % 3; A.S.tap(); }); onTap(el('button', 'ic', 'II', r), () => this.G.pause()); this.bub = el('div', 'bubble', '', h); this.yel = el('div', 'bubble yell', '', h); this.kids = new Kids(this.G, 'hitch', 8); this.dots = []; input.onKey = k => { if (k === 'v') this.view = (this.view + 1) % 3; }; this.up = this.uc = this.ui2 = null; if (this.G.rode) this.G.cab.ui('yard');
+    onTap(el('button', 'ic viewbtn', 'View', r), () => { this.view = (this.view + 1) % 3; A.S.tap(); }); onTap(el('button', 'ic', 'II', r), () => this.G.pause()); this.bub = el('div', 'bubble', '', h); this.yel = el('div', 'bubble yell', '', h); this.kids = new Kids(this.G, 'hitch', 16); this.dots = []; input.onKey = k => { if (k === 'v') this.view = (this.view + 1) % 3; }; this.up = this.uc = this.ui2 = null; if (this.G.rode) this.G.cab.ui('yard');
   }
   /** Behind the wheel, unless you've hopped out to do the hitch. */
   get inSeat() { return this.G.rode && this.phase !== 1 && !this.end; }

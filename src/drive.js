@@ -2,7 +2,7 @@
 import { THREE, clamp, lerp, smooth, pick } from './lib.js';
 import * as P from './models/props.js';
 import { SHARK } from './models/shark.js';
-import { Sky, Road, LEGS, TRIP, legAt, kmAt, KM_TOTAL, SERVOS, SLIP, BAY, sealed } from './world.js';
+import { Sky, Road, LEGS, TRIP, legAt, kmAt, KM_TOTAL, SERVOS, SLIP, BAY, sealed, SPOTS } from './world.js';
 import { Power, Gauges, Bowser } from './power.js';
 import * as A from './audio.js';
 import { Kids, placeBubbles } from './talk.js';
@@ -25,7 +25,7 @@ export class Drive {
     this.dust = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xc98a5c, size: 1.7, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.5, depthWrite: false })); this.dust.frustumCulled = false; this.scene.add(this.dust); this.dustI = 0; this.mess = new Mess(this.scene, this.road);
   }
   enter({ from = 0 } = {}) {
-    const G = this.G; this.S = from; this.d = -LANE; this.v = from ? K(60) : 0; this.psi = 0; this.ty = this.road.at(from).a; this.sw = 0; this.swv = 0; this.cond = 100; this.pts = from ? this.savePts || 0 : 0; this.t = 0; this.ents = []; this.nextE = from + 190; this.inv = 0; this.shake = 0; this.leg = -1; this.quietUntil = 0; this.stats = from && this.stats ? this.stats : { hits: 0, waves: 0, pies: 0, near: 0, fines: 0, time: 0 }; this.done = false; this.over = false; this.spinT = 0; this.wk = null; this.slow = 0; this.jolt = 0; this.hop = 0; this.torn = 0; this.why = ''; this.kmh0 = 0; this.hoonAt = 25; this.mess.clear(); mend(G.shark); mend(G.bertie); this.boost = 0;
+    const G = this.G; this.S = from; this.d = -LANE; this.v = from ? K(60) : 0; this.psi = 0; this.ty = this.road.at(from).a; this.sw = 0; this.swv = 0; this.cond = 100; this.pts = from ? this.savePts || 0 : 0; this.t = 0; this.ents = []; this.nextE = from + 190; this.seen = new Set(); this.inv = 0; this.shake = 0; this.leg = -1; this.quietUntil = 0; this.stats = from && this.stats ? this.stats : { hits: 0, waves: 0, pies: 0, near: 0, fines: 0, time: 0 }; this.done = false; this.over = false; this.spinT = 0; this.wk = null; this.slow = 0; this.jolt = 0; this.hop = 0; this.torn = 0; this.why = ''; this.kmh0 = 0; this.hoonAt = 25; this.mess.clear(); mend(G.shark); mend(G.bertie); this.boost = 0;
     this.power = new Power(from ? this.saveP : null); if (!from) { this.bill = 0; this.rescues = 0; this.saveP = null; } this.used = from ? this.used : new Set(); this.pump = null; this.rejoin = 0;
     this.pack = G.trip.pack ?? 0.6; this.crit = 98 + this.pack * 24 + (G.has('sway') ? 14 : 0); this.cp = from;
     this.scene.add(G.shark, G.bertie); G.bertie.setCamp(0); G.shark.rotation.set(0, 0, 0);
@@ -38,11 +38,13 @@ export class Drive {
     this.uCond = el('div', 'cond', '<b>Bertie</b><div class="bar"><i></i></div>', top); this.uTrip = el('div', 'trip', '<div class="line"><i></i>' + LEGS.map(l => `<u style="left:${l.s0 / TRIP * 100}%"></u>`).join('') + SERVOS.map(q => `<s style="left:${q.s / TRIP * 100}%"></s>`).join('') + '</div><span></span>', top);
     const right = el('div', 'tr', '', top); this.uPts = el('div', 'pts', '0', right); onTap(el('button', 'ic viewbtn', 'View', right), () => { this.view = (this.view + 1) % 3; A.S.tap(); }); onTap(el('button', 'ic', 'II', right), () => this.G.pause());
     this.uCrack = el('canvas', 'crack'); h.prepend(this.uCrack); this.uBag = el('div', 'airbag', '', h);
-    this.uSpd = el('div', 'spd', '<b>0</b><span>km/h</span>', h); this.uRadio = el('div', 'radio', '', h); this.gauges = new Gauges(() => this.live && this.power.toggle()); this.kids = new Kids(this.G, 'drive', 16);
+    this.uSpd = el('div', 'spd', '<b>0</b><span>km/h</span>', h); this.uRadio = el('div', 'radio', '', h); this.gauges = new Gauges(() => this.live && this.power.toggle()); this.kids = new Kids(this.G, 'drive', 32);
     const horn = el('button', 'act horn', 'HORN', h), wave = el('button', 'act wave', 'WAVE', h); horn.addEventListener('pointerdown', e => { e.preventDefault(); try { horn.setPointerCapture(e.pointerId); } catch { /* synthetic */ } this.horn(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) horn.addEventListener(k, A.hornUp); horn.addEventListener('contextmenu', e => e.preventDefault()); wave.addEventListener('pointerdown', e => { e.preventDefault(); this.wave(); });
     input.onKey = k => { if (k === 'h') { this.horn(); setTimeout(A.hornUp, 350); } if (k === 'e' && this.live) this.power.toggle(); if (k === ' ') this.wave(); if (k === 'v' && !this.G.rode) this.view = (this.view + 1) % 3; }; if (this.G.rode) { this.view = 1; this.G.cab.ui('road'); } else if (this.wasSeat) this.view = 0; this.wasSeat = this.G.rode;
   }
-  radio(k) { this.uRadio.textContent = 'UHF 40: ' + pick(UHF[k]); this.uRadio.classList.add('show'); A.S.radio(); clearTimeout(this.rt); this.rt = setTimeout(() => this.uRadio.classList.remove('show'), 4200); }
+  /** A caption for the landmark you're passing. */
+  sights() { const l = SPOTS.find(q => q.say && !this.seen.has(q) && this.S > q.s - (Math.abs(q.d) > 60 ? 120 : 80) && this.S < q.s); if (!l) return; this.seen.add(l); this.uRadio.innerHTML = `<b>${l.name}</b>${l.say}`; this.uRadio.className = 'radio spot show' + (l.d < 0 ? ' r' : ''); clearTimeout(this.rt); this.rt = setTimeout(() => this.uRadio.classList.remove('show'), 5200); }
+  radio(k) { this.uRadio.textContent = 'UHF 40: ' + pick(UHF[k]); this.uRadio.className = 'radio show'; A.S.radio(); clearTimeout(this.rt); this.rt = setTimeout(() => this.uRadio.classList.remove('show'), 4200); }
   score(n, why) { this.pts = Math.max(0, this.pts + n); if (why) { const p = el('div', 'pop ' + (n < 0 ? 'bad' : ''), `${n > 0 ? '+' : ''}${n} ${why}`, hud()); p.style.marginTop = document.querySelectorAll('.pop').length * 28 - 28 + 'px'; setTimeout(() => p.remove(), 1500); } }
   horn() { if (!this.live) return; A.hornDown(); for (const e of this.ents) if (e.type === 'roo' && e.wait && e.s - this.S < 85 && e.s > this.S) { e.wait = false; e.scared = true; e.vd = Math.sign(e.d) * 6; if (!this.hornPt) { this.score(20, 'shooed a roo'); } } }
   wave() {
@@ -158,7 +160,7 @@ export class Drive {
   land(hit) { const s = -Math.sign(this.wk.roll), G = this.G, M = this.mess; A.S.impact(0.85); A.S.glass(16); this.shake = 1; vibrate(200); for (const z of [2, 4, 5.8]) dent(G.bertie, [s * 1.05, 1.5, z], [0.6, 1.2, 1.4], [-s, 0, 0], 0.18 + hit * 0.04); const b = this.wk.b || { s: this.S - 6, d: this.d, vs: 0, vd: 0 }; for (const z of [2, 5]) { M.shards(b.s - z, b.d + s * 1.2, 0.4, 13, { col: [0xf0eee6, 0xf6c544, 0xec6a1c, 0xa9bd45, 0x4a3d38, 0x2a6fb0], size: 0.3, vs: b.vs, vd: b.vd, up: 5 }); M.glass(b.s - z, b.d + s * 1.2, 0.4, 12, { vs: b.vs }); M.puff(G.bertie.localToWorld(new THREE.Vector3(s, 0.5, z)), 12, { col: 0xc08a62, size: 1.1, grow: 2.6, life: 1.7, spread: 3, a: 0.5 }); } }
   /** Shaken, not finished: dragged back onto the left side of the road and off again. */
   recover() {
-    for (const e of this.ents) this.scene.remove(e.obj); this.ents = []; this.wk = null; this.S = clamp(this.S, 1, TRIP - 40); this.d = -LANE; this.psi = this.sw = this.swv = 0; this.v = 0; this.ty = this.road.at(this.S).a; this.live = true; this.inv = 3; this.nextE = this.S + 90; this.quietUntil = this.t + 6; this.cp3 = this.cl3 = null; this.why = ''; this.score(-50, 'towed out'); $('#wipe').classList.remove('on'); this.kids.next = this.kids.t + 14; flash('Everyone OK? Everyone\'s OK.<small>Back on the left, nice and easy.</small>', 'town', 2400);
+    for (const e of this.ents) this.scene.remove(e.obj); this.ents = []; this.wk = null; this.S = clamp(this.S, 1, TRIP - 40); this.d = -LANE; this.psi = this.sw = this.swv = 0; this.v = 0; this.ty = this.road.at(this.S).a; this.live = true; this.inv = 3; this.nextE = this.S + 90; this.quietUntil = this.t + 6; this.cp3 = this.cl3 = null; this.why = ''; this.score(-50, 'towed out'); $('#wipe').classList.remove('on'); this.kids.next = this.kids.t + 28; flash('Everyone OK? Everyone\'s OK.<small>Back on the left, nice and easy.</small>', 'town', 2400);
   }
   /** End of the road for this leg. */
   wrecked() {
@@ -228,7 +230,7 @@ export class Drive {
   get bay() { const v = this.next; return this.live && v && this.S > v.s - SLIP + 12 && this.S < v.s + 2 && this.d < -4.3 && !this.used.has(v) ? v : null; }
   get next() { return SERVOS.find(v => v.s > this.S - 4); }
   servos() {
-    if (this.pump) return; const v = this.bay; if (v && this.v < 0.9 && this.S > v.s - 6) { this.live = false; this.v = 0; this.used.add(v); A.hornUp(); this.kids.next = this.kids.t + 1e3; hud().classList.add('atservo'); this.pump = new Bowser(this, v, bill => { hud().classList.remove('atservo'); this.bill += bill; this.pump = null; this.live = true; this.rejoin = 5; this.inv = 3; this.nextE = Math.max(this.nextE, this.S + 60); this.kids.next = this.kids.t + 28; A.S.tap(); }); return; }
+    if (this.pump) return; const v = this.bay; if (v && this.v < 0.9 && this.S > v.s - 6) { this.live = false; this.v = 0; this.used.add(v); A.hornUp(); this.kids.next = this.kids.t + 1e3; hud().classList.add('atservo'); this.pump = new Bowser(this, v, bill => { hud().classList.remove('atservo'); this.bill += bill; this.pump = null; this.live = true; this.rejoin = 5; this.inv = 3; this.nextE = Math.max(this.nextE, this.S + 60); this.kids.next = this.kids.t + 45; A.S.tap(); }); return; }
     if (this.live && this.power.dead && this.v < 0.8) { this.live = false; this.rescues++; for (const e of this.ents) this.scene.remove(e.obj); this.ents = []; A.S.sad();
       card(`${stripes}<h2>Out of juice</h2><p>${pick(['The RAC bloke pulls up, looks at the servo sign behind you, and says nothing.', 'No petrol, no battery, and Emily needs to wee.', 'A grey nomad lends you two jerry cans and forty minutes of advice.'])}</p><p class="note">25 litres, $60, and 100 points off for the story he'll tell at the pub.</p>`, [['Pour it in', () => { closeCard(); this.bill += 60; this.score(-100, 'ran dry'); this.power.fuel = 25; this.power.batt = 30; this.live = true; this.nextE = this.S + 120; }, 1]]); }
   }
@@ -255,7 +257,7 @@ export class Drive {
   update(dt) {
     const raw = dt; if (this.slow > 0) { this.slow -= raw; dt *= 0.2; }
     this.t += dt; if (this.live) this.stats.time += dt; const auto = this.G.auto; let c = this.ctl.tick(dt); if (auto) c = auto(this); c = this.live ? { ...c } : { steer: 0, go: false, brake: true }; c.steer = clamp(c.steer + this.kids.update(dt, this.live, this.amp > 0.12 || this.spinT > 0) * 0.6, -1, 1); this.waveCd = (this.waveCd || 0) - dt;
-    if (this.wk) this.wreck(dt); else this.physics(dt, c); this.servos(); if (this.pump) this.pump.update(dt); this.gauges.show(this.power); if (this.live && this.S > this.nextE && this.S < TRIP - 330) this.spawn(); this.place(dt); this.entities(dt); this.road.update(this.S); this.road.tick(this.t); this.shake *= 1 - Math.min(1, dt * 4);
+    if (this.wk) this.wreck(dt); else this.physics(dt, c); this.servos(); if (this.live) this.sights(); if (this.pump) this.pump.update(dt); this.gauges.show(this.power); if (this.live && this.S > this.nextE && this.S < TRIP - 330) this.spawn(); this.place(dt); this.entities(dt); this.road.update(this.S); this.road.tick(this.t); this.shake *= 1 - Math.min(1, dt * 4);
     for (let i = 0; i < this.dustV.length; i++) { const q = this.dustV[i]; if (q.t > 0) { q.t -= dt * 0.9; for (let a = 0; a < 3; a++) this.dustP[i * 3 + a] += q.v[a] * dt; if (q.t <= 0) this.dustP[i * 3 + 1] = -999; } } this.dust.geometry.attributes.position.needsUpdate = true;
     this.mess.update(dt, this.S, this.G.renderer.domElement.height / (2 * Math.tan(this.cam.fov * Math.PI / 360))); if (this.cond < 40 && !this.wk && Math.random() < dt * (this.cond < 20 ? 14 : 6)) this.mess.puff(this.nose(0.3, 1.15, -1.8), 1, { col: 0xd5dadc, size: 0.3, grow: 1.2, life: 1, vel: [0, 1.6, 0], spread: 0.3, a: 0.3 });
     hud().classList.toggle('incab', this.view === 1); this.uCrack.style.opacity = this.view === 1 && this.G.shark.crack.visible ? (this.wk ? 1 : 0.4) : 0;

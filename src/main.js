@@ -3,7 +3,7 @@ import { makeShark, SHARK } from './models/shark.js';
 import { makeBertie } from './models/bertie.js';
 import { MODS, fitMods } from './models/mods.js';
 import * as P from './models/props.js';
-import { Sky } from './world.js';
+import { Sky, SPOTS } from './world.js';
 import { Drive } from './drive.js';
 import { Pack } from './pack.js';
 import { Park } from './park.js';
@@ -103,5 +103,5 @@ addEventListener('pointerdown', () => A.audioInit(), { once: true }); addEventLi
 document.addEventListener('visibilitychange', () => { if (document.hidden) { G.pause(); A.suspend(); } else A.resume(); });
 window.gamePause = () => { G.pause(); A.suspend(); };
 window.gameBack = () => { if (G.name === 'menu') return G.cur?.back?.() ?? false; if (G.paused) { closeCard(); G.paused = false; return true; } if ($('#modal').classList.contains('open')) { closeCard(); G.go('menu'); return true; } G.pause(); return true; };
-if (DEBUG) Object.assign(window, { STREET: [...Object.values(PAVED), ...OWN], G, step, render, THREE, P, rigBoxes });
+if (DEBUG) Object.assign(window, { STREET: [...Object.values(PAVED), ...OWN], G, SPOTS, step, render, THREE, P, rigBoxes });
 window.ready = boot().catch(e => { const b = $('#boot'); if (b) b.textContent = 'Could not start 3D graphics. Update Android System WebView or Chrome, then try again.'; console.error(e.stack || e); });

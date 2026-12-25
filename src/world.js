@@ -1,6 +1,7 @@
 // Sky, light and the road north.
 import { THREE, lerp, clamp, smooth, rng, tex, std } from './lib.js';
 import * as P from './models/props.js';
+import { LANDMARKS } from './models/landmarks.js';
 
 /** Outdoor reflection probe: blue sky, bright horizon, warm ground. */
 export function envMap(renderer) {
@@ -68,11 +69,20 @@ export const TRIP = acc, KM_TOTAL = 585;
 export const legAt = s => { let i = LEGS.length - 1; while (i > 0 && LEGS[i].s0 > s) i--; return i; };
 export const kmAt = s => { const i = legAt(s), l = LEGS[i], n = LEGS[i + 1]; return lerp(l.km, n ? n.km : KM_TOTAL, clamp((s - l.s0) / l.len, 0, 1)); };
 
+/** Road distance in the game for a real distance from Perth. */
+export const sAt = km => { let i = LEGS.length - 1; while (i > 0 && LEGS[i].km > km) i--; const l = LEGS[i], n = LEGS[i + 1]; return l.s0 + l.len * clamp((km - l.km) / ((n ? n.km : KM_TOTAL) - l.km), 0, 1); };
+export const SPOTS = LANDMARKS.map(l => ({ ...l, s: sAt(l.km) }));
+const PADS = SPOTS.filter(l => l.r || l.pad).map(l => ({ s: l.s, d: l.d, r: l.r || l.pad }));
+const clear = (s, d, pad = 0) => !PADS.some(p => Math.hypot(s - p.s, d - p.d) < p.r + pad);
+
 /** Petrol stops, on the left. s: where the pumps are. The slip lane runs from s - SLIP to s + 46. */
 export const SERVOS = [[3, 'Shaz\'s Pies & Fuel', 2.05], [4, 'The Thirsty Emu', 2.19], [5, 'Dazza\'s Servo', 1.89], [6, 'Canola Corner Fuel', 2.12]].map(([i, name, price]) => ({ s: LEGS[i].s0 + 260, name, price, town: LEGS[i].name })), SLIP = 110, BAY = -7;
 const lot = s => { for (const v of SERVOS) if (s > v.s - SLIP && s < v.s + 46) return smooth(v.s - SLIP, v.s - SLIP + 36, s) * (1 - smooth(v.s + 20, v.s + 46, s)); return 0; };
 /** True on the sealed part of a servo's slip lane. */
 export const sealed = (s, d) => d < 0 && d > -4 - 5.2 * lot(s) && lot(s) > 0;
+
+// brown tourist signs, a couple of hundred metres back and clear of the other signs
+{ const taken = [...LEGS.flatMap(l => { const c0 = o => Math.ceil((l.s0 + o) / 80) * 80; return [c0(0) + 70, c0(320) + 30, c0(480) + 20]; }), ...SERVOS.flatMap(v => [v.s - 330, v.s - 200, v.s - 34])]; for (const l of SPOTS) if (l.sign) { let at = l.s - 190; while (taken.some(t => Math.abs(t - at) < 24) || lot(at) > 0) at -= 6; taken.push(l.at = at); } }
 
 const STEP = 4, N = Math.ceil((TRIP + 900) / STEP) + 60, OFFSET = 200; // samples start 200 m before the line
 const mixLeg = (s, f) => { const i = legAt(s), l = LEGS[i], n = LEGS[i + 1]; if (!n) return f(l); const t = smooth(l.s0 + l.len - 90, l.s0 + l.len + 1, s) ; return t ? lerp(f(l), f(n), t) : f(l); };
@@ -109,7 +119,11 @@ export class Road {
     out.a = a; out.x = lerp(this.X[i], this.X[i + 1], t) + Math.cos(a) * d; out.z = lerp(this.Zc[i], this.Zc[i + 1], t) + Math.sin(a) * d; out.y = lerp(this.H[i], this.H[i + 1], t);
     out.pitch = Math.atan2(this.H[i + 1] - this.H[i], STEP); out.k = (this.A[i + 1] - this.A[i]) / STEP; return out;
   }
-  land(s, d) { // ground height beside the road
+  /** Ground height beside the road, levelled off under the landmarks. */
+  land(s, d) {
+    let y = this.ground(s, d); if (Math.abs(d) > 7) for (const p of PADS) { const q = Math.hypot(s - p.s, d - p.d); if (q < p.r + 24) y = lerp(y, Math.max(p.y ??= this.ground(p.s, p.d), -4.6), (1 - smooth(p.r, p.r + 24, q)) * smooth(7, 11, Math.abs(d))); } return y;
+  }
+  ground(s, d) {
     const o = this.at(s, 0, this._o ||= {}), e = Math.abs(d), sc = clamp(s, 0, TRIP - 1); let y = o.y - 0.07; if (e < 5) return y; const flat = d < 0 ? lot(s) * (1 - smooth(34, 60, e)) : 0; if (flat > 0) y -= flat * 0.05;
     y -= 0.35 * smooth(5, 8, e) - 0.3 * smooth(8, 14, e);
     const shore = d < 0 ? mixLeg(sc, l => l.sea ? 1 : 0) : 0, hill = mixLeg(sc, l => l.hill) * (1 - shore * 0.85), amp = smooth(10, 120, e) * (1 - shore * 0.7); y += amp * (hill * 13 * (noise(s / 70, d / 55) - 0.32) + 2.5 * noise(s / 24, d / 24)) + smooth(150, 420, e) * hill * 16 * noise(s / 160 + 7, d / 130);
@@ -144,20 +158,24 @@ export class Road {
     // vegetation
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sv = new THREE.Vector3();
     for (const [kind, n, d0, d1, a, b, side] of leg.veg) { const cnt = n * 2, im = new THREE.InstancedMesh(P.bush[kind](), this.vegMat, cnt); let c = 0;
-      for (let i = 0; i < cnt; i++) { const sgn = side || (i % 2 ? 1 : -1), d = sgn * (d0 + (d1 - d0) * r() ** 1.5), s = s0 + r() * this.CH, y = this.land(s, d); if (y < -5.2 || (d < 0 && d > -46 && lot(s) > 0)) continue; this.at(s, d, O); const k2 = a + (b - a) * r();
+      for (let i = 0; i < cnt; i++) { const sgn = side || (i % 2 ? 1 : -1), d = sgn * (d0 + (d1 - d0) * r() ** 1.5), s = s0 + r() * this.CH, y = this.land(s, d); if (y < -5.2 || (d < 0 && d > -46 && lot(s) > 0) || !clear(s, d, kind === 'dune' ? 30 : 2)) continue; this.at(s, d, O); const k2 = a + (b - a) * r();
         e.set((r() - 0.5) * 0.12, kind === 'leaning' ? -O.a - 0.3 + r() * 0.6 : r() * 6.28, (r() - 0.5) * 0.12); im.setMatrixAt(c++, m.compose(v.set(O.x, y - 0.1, O.z), q.setFromEuler(e), sv.set(k2, k2 * (0.85 + r() * 0.3), k2))); }
       im.count = c; im.castShadow = kind !== 'dune' && kind !== 'spinifex' && kind !== 'canola'; im.receiveShadow = false; if (c) { im.computeBoundingSphere(); g.add(im); } else im.dispose(); }
     // furniture
     const put = (o, s, d, yaw = 0, dy = 0) => { this.at(s, d, O); o.position.set(O.x, this.land(s, d) + dy, O.z); o.rotation.y = -O.a + yaw; g.add(o); if (o.tick) g.userData.tick.push(o.tick); return o; };
     if (s0 >= 0 && s0 < TRIP) {
       for (const [mat, w] of [[postMat, 0.1], [reflMat, 0.104]]) { const im = new THREE.InstancedMesh(w === 0.1 ? postGeo : reflGeo, mat, 8); let c = 0; for (let i = 0; i < 4; i++) for (const sg of [-1, 1]) { const s = s0 + i * 20, d = sg * 5.3; if (sg < 0 && lot(s) > 0) continue; this.at(s, d, O); im.setMatrixAt(c++, m.compose(v.set(O.x, this.land(s, d), O.z), q.setFromEuler(e.set(0, -O.a, 0)), sv.set(1, 1, 1))); } im.computeBoundingSphere(); g.add(im); }
-      if (leg.town) for (let i = 0; i < 4; i++) { const sg = i % 2 ? 1 : -1; if (sg < 0 && (leg.sea || lot(s0 + 12 + i * 18) > 0)) continue; put(P.makeHouse([0xe2d8c4, 0xb8795a, 0xd3c6a8, 0xc9cfc8][Math.floor(r() * 4)], [0x7a3b2e, 0x4d5a5c, 0x8f938f][Math.floor(r() * 3)]), s0 + 12 + i * 18, sg * (22 + r() * 5), sg > 0 ? -Math.PI / 2 : Math.PI / 2); }
+      if (leg.town) for (let i = 0; i < 4; i++) { const sg = i % 2 ? 1 : -1; if (sg < 0 && (leg.sea || lot(s0 + 12 + i * 18) > 0) || !clear(s0 + 12 + i * 18, sg * 25, 9)) continue; put(P.makeHouse([0xe2d8c4, 0xb8795a, 0xd3c6a8, 0xc9cfc8][Math.floor(r() * 4)], [0x7a3b2e, 0x4d5a5c, 0x8f938f][Math.floor(r() * 3)]), s0 + 12 + i * 18, sg * (22 + r() * 5), sg > 0 ? -Math.PI / 2 : Math.PI / 2); }
       if (leg.turbines && k % 2 === 0) put(P.makeTurbine(), s0 + 40, (k % 4 ? 1 : -1) * (120 + r() * 60), 0.4);
       if (!leg.town && !leg.sea && k % 5 === 2) put(P.makeWindpump(), s0 + 50, 34 + r() * 14);
       const into = s0 - leg.s0; if (leg.lighthouse && into > 200 && into <= 200 + this.CH) put(P.makeLighthouse(), s0 + 40, -46);
       if (into >= 0 && into < this.CH && li) put(P.makeSign(leg.name.toUpperCase(), { w: 3.6, h: 1.0, bg: leg.pink ? '#c33a6b' : '#0c6b3d' }), s0 + 70, -7.4);
       if (into >= 320 && into < 320 + this.CH) { const n1 = LEGS[li + 1]; const t = [n1 ? `${n1.name}  ${Math.round(n1.km - kmAt(s0 + 30))}` : 'Caravan Park  9', `Kalbarri  ${Math.max(9, Math.round(KM_TOTAL - kmAt(s0 + 30)))}`]; put(P.makeSign([...new Set(t)].join('\n'), { w: 3.6, h: 1.7 }), s0 + 30, -7.6); }
       if (into >= 480 && into < 480 + this.CH) put(P.makeWarnSign(li === 6 ? 'COWS|NEXT|24 KM' : li === 3 ? 'emu' : 'roo'), s0 + 20, -6.6);
+      for (const l of SPOTS) {
+        if (l.sign && l.at >= s0 && l.at < s0 + this.CH) put(P.makeSign(l.sign, { w: 3.6, h: 1.35, bg: '#6b3f22' }), l.at, -7.5);
+        if (l.s >= s0 && l.s < s0 + this.CH) { const o = put(l.make(), l.s, l.d, l.yaw); if (l.sea) o.position.y = l.deck ? Math.max(-3.4, this.land(l.s, l.d + 44) + 0.35) : -5.6; }
+      }
       for (const V of SERVOS) {
         for (const [back, txt] of [[330, 'FUEL  500 m'], [200, "FUEL  NEXT LEFT"]]) if (V.s - back >= s0 && V.s - back < s0 + this.CH) put(P.makeSign(txt, { w: 3.6, h: 0.95, bg: '#1b4f9c' }), V.s - back, -7.4);
         if (V.s >= s0 && V.s < s0 + this.CH) { put(P.makeServo(V.name.toUpperCase()), V.s, -20, Math.PI / 2, 0.06); put(P.makePriceBoard(V.price), V.s - 34, -12.5, 0, 0); g.add(this.forecourt(V)); }

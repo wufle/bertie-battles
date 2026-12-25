@@ -31,6 +31,12 @@ Overtake road trains, brake for roos, emus and cows, and wave at oncoming driver
 | ![A road train coming the other way](docs/drive-road-train.jpg) | ![Roos crossing in front of the Shark](docs/drive-roos.jpg) |
 | ![Passing the pink lake at Hutt Lagoon](docs/drive-pink-lake.jpg) | ![Filling up at Shaz's Pies and Fuel](docs/servo.jpg) |
 
+There are 18 real landmarks on the way, at roughly their true distance from Perth, from King Neptune at Two Rocks to Red Bluff at Kalbarri. Some are really off the main road, so they've been moved beside it. Brown signs point them out.
+
+| | |
+|---|---|
+| ![King Neptune beside the road at Two Rocks](docs/landmark-neptune.jpg) | ![Our Lady in Ara Coeli church at Northampton](docs/landmark-northampton.jpg) |
+
 Get it wrong and it hurts. Panels crumple, glass flies, the van can swing round, tip over and break off the towbar, and a head-on ends the leg.
 
 ![A head-on crash, with the Shark's nose crushed and Bertie starting to swing](docs/drive-crash.jpg)
@@ -81,7 +87,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 
 ## Test
 
-`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `seat` checks the driver's seat option and rewards, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
+`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `sights` drives past every landmark (`PART=0`, `1` or `2` for a third of them). `seat` checks the driver's seat option and rewards, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
 
 ## Where things are
 
@@ -91,6 +97,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 - `src/talk.js`: speech bubble placement, and Emily and Hannah in the back seat
 - `src/cab.js`: the driver's seat, its mirrors and the reversing camera
 - `src/cabin.js`: the Shark's interior, and Emily and Hannah
+- `src/models/landmarks.js`: the landmarks, where they go and what the captions say
 - `src/crash.js`: dents, debris, smoke, skid marks and tumbling
 - `src/power.js`: hybrid battery and petrol, the gauges, and filling up at a servo
 - `src/world.js`: road, sky and scenery from Perth to Kalbarri

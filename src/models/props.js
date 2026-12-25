@@ -3,7 +3,7 @@ import { THREE, Builder, grid, rbox, box, cyl, sph, tube, limb, extrude, roundPo
 
 const col = {}; export const c = (hex, gloss = false) => col[hex + gloss] ||= std(hex, gloss ? 0.3 : 0.85);
 export const vgloss = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.15 });
-const mesh = (b, mat = vmat) => { const m = new THREE.Mesh(b.bake(), mat); m.castShadow = true; return m; };
+export const mesh = (b, mat = vmat) => { const m = new THREE.Mesh(b.bake(), mat); m.castShadow = true; return m; };
 const once = f => { let v; return () => v ||= f(); };
 const signCache = {};
 export function signMat(text, bg, fg, w = 512, h = 128, font = '700 84px "Barlow Condensed"') {
@@ -140,13 +140,16 @@ export const LADIES = {
   tanya: { seated: false, drink: false, hat: 'ponytail', hair: 0x6a4128, shirt: 0xe4576b, shorts: 0x4a6a96, slim: true },
   kerry: { seated: false, drink: false, hat: 'curls', hair: 0xdedad2, shirt: 0x7a5fa8, dress: 0x7a5fa8, shorts: 0x7a5fa8, skin: 0xe2b094, belly: 0.02, glasses: true, feet: 'crocs' },
 };
-export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', hatCol = 0x33553a, beard = 0, skin = 0xd99b77, seated = true, belly = 0.1, drink = true, chair = 0x2f6a4d, hoodie = false, feet = 'thongs', hair = 0x6b4a32, dress = 0, glasses = false, slim = false } = {}) {
-  const g = new THREE.Group(), b = new Builder(), S = c(skin), T = c(shirt), Q = c(shorts), k = c(0x1a1b1e); const y = seated ? 0.52 : 0.92;
+export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', hatCol = 0x33553a, beard = 0, skin = 0xd99b77, seated = true, belly = 0.1, drink = true, chair = 0x2f6a4d, hoodie = false, feet = 'thongs', hair = 0x6b4a32, dress = 0, glasses = false, slim = false, bare = false } = {}) {
+  const g = new THREE.Group(), b = new Builder(), S = c(skin), T = bare ? S : c(shirt), Q = c(shorts), k = c(0x1a1b1e); const y = seated ? 0.52 : 0.92;
   if (slim) { // fitted tee tucked into high-waisted shorts
     const turn = (pts, m) => b.add(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([r, h]) => new THREE.Vector2(r, y + h))).getPoints(28).map(q => (q.x = Math.max(0, q.x), q)), 28), m, { s: [1, 1, 0.74] });
     turn([[0.119, 0.08], [0.121, 0.15], [0.141, 0.26], [0.151, 0.34], [0.14, 0.40], [0.09, 0.44], [0.045, 0.462]], T); turn([[0.02, -0.036], [0.10, -0.03], [0.142, 0.0], [0.147, 0.03], [0.134, 0.08], [0.122, 0.118]], Q); turn([[0.126, 0.088], [0.129, 0.103], [0.125, 0.12]], c(0x7a4a2c)); b.add(rbox(0.035, 0.03, 0.012, 0.004), c(0xd9b75a, true), { p: [0, y + 0.104, -0.097] }).add(cyl(0.042, 0.05, 0.16, 16), S, { p: [0, y + 0.50, 0] }); for (const e of [-1, 1]) b.add(sph(0.056, 14, 10), T, { p: [e * 0.142, y + 0.378, 0], s: [1.1, 0.95, 1] });
   } else b.add(limb([[0, y, 0.04], [0, y + 0.2, 0.0 - belly * 0.4], [0, y + 0.42, 0.0]], [0.17, 0.18 + belly * 0.55, 0.165], 14), T).add(sph(0.18, 12, 8), Q, { p: [0, y - 0.02, 0.03], s: [1.05, 0.7, 1] }).add(limb([[0, y + 0.42, 0], [0, y + 0.56, 0]], [0.065, 0.06], 8), S);
   if (!slim) b.add(limb([[-0.19, y + 0.40, 0], [0, y + 0.45, 0], [0.19, y + 0.40, 0]], [0.075, 0.09, 0.075], 9), T);
+  if (bare) { // shirt off: a gut over the waistband, chest, nipples and a belly button
+    b.add(sph(0.2, 20, 14), S, { p: [0, y + 0.15, -0.065], s: [1.13, 0.94, 1.04] }).add(sph(0.012, 8, 6), c(0x8f5a42), { p: [0, y + 0.13, -0.272], s: [1, 1.2, 0.5] }).add(new THREE.TorusGeometry(0.185, 0.022, 8, 24), Q, { p: [0, y + 0.02, 0.01], r: [1.45, 0, 0] });
+    for (const e of [-1, 1]) b.add(sph(0.095, 14, 10), S, { p: [e * 0.085, y + 0.34, -0.1], s: [1, 0.78, 0.75] }).add(sph(0.014, 8, 6), c(0xa8604c), { p: [e * 0.095, y + 0.33, -0.171], s: [1, 1, 0.5] }); }
   if (hoodie) b.add(new THREE.TorusGeometry(0.105, 0.045, 8, 14), T, { r: [1.75, 0, 0], p: [0, y + 0.46, 0.03] }).add(rbox(0.2, 0.11, 0.05, 0.03), T, { p: [0, y + 0.1, -0.2] });
   for (const e of [-1, 1]) {
     if (slim) { const X = e * 0.078; b.add(cyl(0.079, 0.082, 0.25, 20, true), Q, { p: [X, y - 0.115, 0], s: [1, 1, 1.38] }).add(sph(0.079, 20, 12), Q, { p: [X, y + 0.01, 0], s: [1, 0.7, 1.38] }).add(cyl(0.083, 0.0835, 0.014, 20, true), c(0x7d9cc4), { p: [X, y - 0.234, 0], s: [1, 1, 1.38] }).add(limb([[X * 1.04, y - 0.14, 0], [X * 1.08, 0.5, -0.01], [X * 1.08, 0.44, -0.01], [X * 1.1, 0.3, 0.012], [X * 1.1, 0.08, 0.01]], [0.071, 0.05, 0.047, 0.052, 0.029], 14), S).add(limb([[X * 1.1, 0.045, 0.04], [X * 1.15, 0.04, -0.12]], [0.034, 0.032], 9), S).add(rbox(0.078, 0.02, 0.23, 0.008), c(0xf3ead8), { p: [X * 1.13, 0.012, -0.045] }).add(tube([[X * 1.13 - 0.036, 0.03, -0.02], [X * 1.13, 0.078, -0.075], [X * 1.13 + 0.036, 0.03, -0.02]], 0.006, 8, 5), c(0xe4576b)); continue; }
