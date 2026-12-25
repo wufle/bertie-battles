@@ -1,7 +1,8 @@
 export default async ({ page, shot, run }) => {
   await page.evaluate(() => { G.trip = { pack: 0.8, scope: true }; G.go('drive'); }); await run(0.2); await page.click('.card .btn.primary');
+  await page.evaluate(v => { window.SETTLE = v; }, !process.env.NOSETTLE);
   await page.evaluate(() => { window.log = {}; G.onHit = (e, p) => { if (!e.pick && !G.cur.inv > 0 || 1) { const k = e.type + (e.kind || '') + (e.onc ? 'ONC' : '') + (p ? ' trailer' : ' car'); if (!e.pick && !e.done && G.cur.inv <= 0) log[k] = (log[k] || 0) + 1; } }; G.auto = D => { // a cautious driver: dodge within the lane, overtake when clear, brake otherwise
-      const L = -1.85, S = D.S, near = D.ents.filter(e => !e.done && !e.gone && !e.pick && e.type !== 'cam' && e.type !== 'galah' && e.s > S - 14 && e.s < S + 95); let want = L, brake = false, go = false;
+      if (window.SETTLE && D.kids.on && D.kids.t > D.kids.end - 5.5) D.kids.settle(); const L = -1.85, S = D.S, near = D.ents.filter(e => !e.done && !e.gone && !e.pick && e.type !== 'cam' && e.type !== 'galah' && e.s > S - 14 && e.s < S + 95); let want = L, brake = false, go = false;
       const lead = near.find(e => e.type === 'car' && !e.onc && e.s > S - e.hl - 11); const onc = D.ents.some(e => e.type === 'car' && e.onc && e.s > S && e.s < S + 330);
       if (lead) { const beside = Math.abs(D.d - 1.85) < 1.6; if (!onc || (beside && lead.s < S + 12)) { want = 1.85; go = true; } else if (lead.s - lead.hl - S < 26) brake = true; }
       for (const e of near) { if (e.type === 'car') continue; const t = Math.max(0, (e.s - S) / Math.max(5, D.v)), pd = e.d + e.vd * t; if (Math.abs(pd - want) < 1.9 && e.s > S - 3 && !e.wait) { if (Math.abs(e.d) < 9 && (e.type === 'roo' || e.type === 'emu' || e.type === 'cow')) { if (e.s - S < 55) brake = D.v > 9; want = pd > want ? want - 1.5 : (onc ? want : want + 2.6); } else want += pd > want ? -1.4 : 1.4; } }

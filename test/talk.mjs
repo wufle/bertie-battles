@@ -1,0 +1,10 @@
+// Speech bubbles must never cover the Shark or Bertie, in any stage or view; the girls must be able to be settled.
+export default async ({ page, shot, run }) => {
+  const over = () => page.evaluate(() => { const B = window.rigBoxes(G, G.cur.cam), out = []; for (const e of document.querySelectorAll('.bubble.show:not(.mute)')) { const r = [e.offsetLeft - e.offsetWidth / 2, e.offsetTop - e.offsetHeight, e.offsetLeft + e.offsetWidth / 2, e.offsetTop]; out.push(B.some(b => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]) ? 1 : 0); } return [out.length, out.filter(Boolean).length, document.querySelectorAll('.bubble.show.mute').length]; });
+  for (const [name, go] of [['hitch', () => ({ steer: 0.45, go: false, brake: true })], ['drive', D => ({ steer: Math.max(-1, Math.min(1, (-1.85 - D.d) * 0.55 - D.psi * 3)), go: false, brake: false })], ['park', P => ({ steer: 0, go: P.r.x < 3, brake: false })]]) {
+    for (const view of [0, 1, 2]) { let n = 0, bad = 0, hid = 0; await page.evaluate(([name]) => { G.auto = null; G.solo = true; G.trip = { pack: 0.8 }; G.go(name); }, [name]); await run(0.3); await page.click('.card .btn.primary'); await page.evaluate(([v, f]) => { G.auto = eval(f); G.cur.view = v; G.cur.kids.next = 1; }, [view, go.toString()]);
+      for (let k = 0; k < 24; k++) { await run(0.5); const [a, b, c] = await over(); n += a; bad += b; hid += c; if (k === 6) await shot(`talk_${name}${view}`); }
+    console.log(name, 'view', view, 'bubbles checked', n, 'over the rig', bad, 'hidden for lack of room', hid); }
+  }
+  await page.evaluate(() => { G.auto = null; G.solo = true; G.go('drive'); }); await run(0.3); await page.click('.card .btn.primary'); await page.evaluate(() => { G.cur.kids.next = 0.5; }); await run(2.5); const k1 = await page.evaluate(() => G.cur.kids.k); const b = await (await page.$('.settle.show')).boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await run(1); console.log('distraction before', k1.toFixed(2), 'after settling', (await page.evaluate(() => G.cur.kids.k)).toFixed(2));
+};

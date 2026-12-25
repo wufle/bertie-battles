@@ -4,6 +4,7 @@ import * as P from './models/props.js';
 import { SHARK } from './models/shark.js';
 import { Sky } from './world.js';
 import * as A from './audio.js';
+import { Kids, placeBubbles } from './talk.js';
 import { $, el, hud, clearHud, onTap, controls, flash, card, closeCard, vibrate, stripes, input } from './ui.js';
 
 const L = SHARK.wheelbase, AXR = SHARK.axleR, OH = SHARK.ballZ - SHARK.axleR, LT = 3.73, MAXS = 0.6, BAY = { x: 0, z: 9.6 };
@@ -54,7 +55,7 @@ export class Park {
   ui() {
     clearHud(); this.ctl = controls({ go: 'DRIVE', brake: 'REVERSE' }); const h = hud(), top = el('div', 'topbar', '', h); this.uDig = el('div', 'cond', '<b>Dignity</b><div class="bar"><i></i></div>', top); this.uAng = el('div', 'chip', '', top); const r = el('div', 'tr', '', top);
     this.uHelp = onTap(el('button', 'ic wide', '', r), () => { this.help = !this.help; this.lbl(); A.S.tap(); flash(this.help ? 'Assist on: steer the tail' : 'Assist off: proper steering, double bragging rights', 'small', 1500); }); this.lbl(); onTap(el('button', 'ic', 'View', r), () => { this.view = (this.view + 1) % 3; A.S.tap(); }); onTap(el('button', 'ic', 'II', r), () => this.G.pause());
-    this.bub = el('div', 'bubble', '', h); this.uPark = onTap(el('button', 'btn primary park', 'Handbrake on', h), () => this.win()); this.uPark.style.display = 'none'; input.onKey = k => { if (k === 'v') this.view = (this.view + 1) % 3; if (k === 'Enter' && this.inBay()) this.win(); };
+    this.bub = el('div', 'bubble', '', h); this.kids = new Kids(this.G, 'park', 7); this.uPark = onTap(el('button', 'btn primary park', 'Handbrake on', h), () => this.win()); this.uPark.style.display = 'none'; input.onKey = k => { if (k === 'v') this.view = (this.view + 1) % 3; if (k === 'Enter' && this.inBay()) this.win(); };
   }
   lbl() { this.uHelp.textContent = this.help ? 'Assist on' : 'Assist off'; }
   say(k, force) { if (!force && this.t - this.lastSay < 2.6) return; this.lastSay = this.t; const b = this.talker = pick(this.blokes); this.bub.innerHTML = `<b>${b.name}</b>${pick(SAY[k])}`; this.bub.classList.add('show'); this.bubT = 3.4; const mood = { hit: 'laugh', jack: 'laugh', shunt: 'facepalm', done: 'cheer', fail: 'facepalm', good: '', start: 'point', slow: '' }[k]; for (const q of this.blokes) if (q === b || k === 'hit' || k === 'done' || k === 'jack') q.mood = mood; this.moodT = k === 'done' ? 99 : 2.4; if (mood === 'laugh') A.S.laugh(); }
@@ -66,7 +67,7 @@ export class Park {
     const G = this.G, r = this.r; G.shark.position.set(r.x + Math.sin(r.th) * AXR, 0, r.z - Math.cos(r.th) * AXR); G.shark.rotation.set(0, -r.th, 0, 'YXZ'); G.shark.roll(this.v * dt, this.st); G.bertie.position.set(r.x - Math.sin(r.th) * OH, 0, r.z + Math.cos(r.th) * OH); G.bertie.rotation.set(0, -r.tt, 0, 'YXZ'); G.bertie.roll(this.v * dt);
   }
   update(dt) {
-    this.t += dt; const c0 = this.ctl.tick(dt, 7), c = this.G.auto ? this.G.auto(this) : c0; const on = this.live && !this.end; const want = on ? (c.go ? 3.4 : c.brake ? -2.1 : 0) : 0; this.v += clamp(want - this.v, -dt * 3.6, dt * 3.6);
+    this.t += dt; const c0 = this.ctl.tick(dt, 7), c = { ...(this.G.auto ? this.G.auto(this) : c0) }; const on = this.live && !this.end; c.steer = clamp(c.steer + this.kids.update(dt, on), -1, 1); const want = on ? (c.go ? 3.4 : c.brake ? -2.1 : 0) : 0; this.v += clamp(want - this.v, -dt * 3.6, dt * 3.6);
     const r = this.r, rev = this.v < -0.02 || (c.brake && this.v < 0.3); let ts = c.steer * MAXS; if (rev && this.help) ts = assist(r, c.steer * 0.62, Math.min(this.v, -0.4)); this.st += clamp(ts - this.st, -dt * 2.6, dt * 2.6);
     const old = { ...r }; if (Math.abs(this.v) > 0.004) rigStep(r, this.v, this.st, dt); this.cool -= dt; const ph = r.th - r.tt;
     if (Math.abs(ph) > 1.12) { if (this.v < 0) { Object.assign(r, old); this.v = 0; if (this.jk <= 0) { this.jk = 3; this.lose(9); flash('Jackknife!', 'bad'); A.S.thud(); this.say('jack', true); } } } this.jk -= dt;
@@ -82,9 +83,9 @@ export class Park {
     this.bubT = (this.bubT || 0) - dt; if (this.bubT < 0) this.bub.classList.remove('show'); const dg = Math.round(this.dig); if (dg !== this.ud) { this.ud = dg; this.uDig.querySelector('i').style.width = dg + '%'; this.uDig.className = 'cond' + (dg < 30 ? ' low' : ''); } const deg = Math.round(ph * 57.3); if (deg !== this.uph) { this.uph = deg; this.uAng.textContent = `Hitch ${Math.abs(deg)}°`; this.uAng.classList.toggle('hot', Math.abs(deg) > 48); }
     if (this.end) { this.endT += dt; if (this.endT > 0.8 && this.camp < 1) { if (!this.camp) A.S.ratchet(); this.camp = Math.min(1, this.camp + dt * 0.55); this.G.bertie.setCamp(this.camp); } if (this.owner.visible) this.owner.pose(this.won ? 'cheer' : 'facepalm', this.t * 0.6); }
     A.drive(Math.abs(this.v) * 1.4, on && (c.go || c.brake) ? 0.6 : 0, Math.abs(this.v) > 1); if (rev && on && Math.floor(this.t * 1.6) !== this.bp) { this.bp = Math.floor(this.t * 1.6); A.S.beep(); }
-    this.camera(Math.min(1, dt * 3.2)); this.bubble(); this.sky.follow(new THREE.Vector3(clamp(r.x, -9, 9), 0, 3), this.cam);
+    this.camera(Math.min(1, dt * 3.2)); this.kids.shake(this.cam, 0.16); this.bubble(); this.sky.follow(new THREE.Vector3(clamp(r.x, -9, 9), 0, 3), this.cam);
   }
-  bubble() { if (!this.talker) return; const v = this.talker.head.getWorldPosition(new THREE.Vector3()); v.y += 0.5; v.project(this.cam); const W = innerWidth, H = innerHeight; let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; const off = v.z > 1 || x < 0 || x > W || y < 0 || y > H; if (off) { x = W / 2; y = H * 0.26; } this.bub.classList.toggle('off', off); this.bub.style.left = clamp(x, 150, W - 150) + 'px'; this.bub.style.top = clamp(y, 110, H - 130) + 'px'; }
+  bubble() { const at = this.talker && this.talker.head.getWorldPosition(new THREE.Vector3()); if (at) at.y += 0.5; placeBubbles(this.G, this.cam, [{ el: this.bub, on: this.bubT > 0, at }, this.kids.bubble]); }
   camera(k) {
     const r = this.r, t = this.trailer(); let p, l; if (this.end) { const a = -0.62 + this.endT * 0.05; p = [BAY.x + Math.sin(a) * 11.8, 4.1, BAY.z - 2 - Math.cos(a) * 11.8]; l = [BAY.x, 0.7, BAY.z - 1.6]; }
     else if (this.view === 0) { // once in reverse, swing behind Bertie's tail so the ground he is heading for stays in shot

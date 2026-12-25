@@ -4,6 +4,7 @@ import * as P from './models/props.js';
 import { SHARK } from './models/shark.js';
 import { Sky, Road, LEGS, TRIP, legAt, kmAt, KM_TOTAL } from './world.js';
 import * as A from './audio.js';
+import { Kids, placeBubbles } from './talk.js';
 import { $, el, hud, clearHud, onTap, controls, flash, card, closeCard, vibrate, stripes, input } from './ui.js';
 
 const LANE = 1.85, W = 1.25, HITCH = -SHARK.ballZ, LT = 3.73; // W: world metres per real metre, so the scenery moves along
@@ -33,7 +34,7 @@ export class Drive {
     clearHud(); this.ctl = controls({}); const h = hud(), top = el('div', 'topbar', '', h);
     this.uCond = el('div', 'cond', '<b>Bertie</b><div class="bar"><i></i></div>', top); this.uTrip = el('div', 'trip', '<div class="line"><i></i>' + LEGS.map(l => `<u style="left:${l.s0 / TRIP * 100}%"></u>`).join('') + '</div><span></span>', top);
     const right = el('div', 'tr', '', top); this.uPts = el('div', 'pts', '0', right); onTap(el('button', 'ic', 'View', right), () => { this.view = (this.view + 1) % 3; A.S.tap(); }); onTap(el('button', 'ic', 'II', right), () => this.G.pause());
-    this.uSpd = el('div', 'spd', '<b>0</b><span>km/h</span>', h); this.uRadio = el('div', 'radio', '', h);
+    this.uSpd = el('div', 'spd', '<b>0</b><span>km/h</span>', h); this.uRadio = el('div', 'radio', '', h); this.kids = new Kids(this.G, 'drive', 16);
     const horn = el('button', 'act horn', 'HORN', h), wave = el('button', 'act wave', 'WAVE', h); horn.addEventListener('pointerdown', e => { e.preventDefault(); this.horn(); }); wave.addEventListener('pointerdown', e => { e.preventDefault(); this.wave(); });
     input.onKey = k => { if (k === 'h') this.horn(); if (k === ' ') this.wave(); if (k === 'v') this.view = (this.view + 1) % 3; };
   }
@@ -145,10 +146,10 @@ export class Drive {
   }
   puff(n) { for (let i = 0; i < n; i++) { const j = this.dustI = (this.dustI + 1) % this.dustV.length, q = this.dustV[j], g = Math.random() > 0.5 ? this.G.shark : this.G.bertie; q.t = 1; const e = Math.random() > 0.5 ? 1 : -1, w = new THREE.Vector3(e * 0.9, 0.3, g === this.G.shark ? 1.8 : 4).applyEuler(g.rotation).add(g.position); this.dustP.set([w.x, w.y, w.z], j * 3); q.v = [(Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 3]; } }
   update(dt) {
-    this.t += dt; if (this.live) this.stats.time += dt; const auto = this.G.auto; let c = this.ctl.tick(dt); if (auto) c = auto(this); if (!this.live) c = { steer: 0, go: false, brake: true }; this.waveCd = (this.waveCd || 0) - dt;
+    this.t += dt; if (this.live) this.stats.time += dt; const auto = this.G.auto; let c = this.ctl.tick(dt); if (auto) c = auto(this); c = this.live ? { ...c } : { steer: 0, go: false, brake: true }; c.steer = clamp(c.steer + this.kids.update(dt, this.live, this.amp > 0.12 || this.spinT > 0) * 0.6, -1, 1); this.waveCd = (this.waveCd || 0) - dt;
     this.physics(dt, c); if (this.live && this.S > this.nextE && this.S < TRIP - 330) this.spawn(); this.place(dt); this.entities(dt); this.road.update(this.S); this.road.tick(this.t); this.shake *= 1 - Math.min(1, dt * 4);
     for (let i = 0; i < this.dustV.length; i++) { const q = this.dustV[i]; if (q.t > 0) { q.t -= dt * 0.9; for (let a = 0; a < 3; a++) this.dustP[i * 3 + a] += q.v[a] * dt; if (q.t <= 0) this.dustP[i * 3 + 1] = -999; } } this.dust.geometry.attributes.position.needsUpdate = true;
-    this.camera(Math.min(1, dt * 7)); this.sky.follow(this.G.shark.position.clone().lerp(this.G.bertie.position, 0.6), this.cam);
+    this.camera(Math.min(1, dt * 7)); this.kids.shake(this.cam, this.view === 1 ? 0.07 : 0.16); placeBubbles(this.G, this.cam, [this.kids.bubble]); this.sky.follow(this.G.shark.position.clone().lerp(this.G.bertie.position, 0.6), this.cam);
     const li = legAt(Math.min(this.S, TRIP - 1)), L = LEGS[li], N = LEGS[Math.min(li + 1, LEGS.length - 1)], part = clamp((this.S - L.s0) / L.len, 0, 1); if (Math.floor(this.t * 5) !== this.todT) { this.todT = Math.floor(this.t * 5); this.sky.set(L.tod, N.tod, smooth(0.35, 1, part)); }
     if (li !== this.leg && this.live) { this.leg = li; if (li) { this.cp = L.s0; this.savePts = this.pts; A.S.good(); } flash(`<em>${L.name}</em><small>${L.blurb}</small>`, 'town', 3000); }
     A.drive(this.v / W, c.go ? 1 : 0.3, Math.abs(this.d) > 3.9);
