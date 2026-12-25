@@ -72,7 +72,7 @@ export function limb(pts, radii, n = 9, seg = 0) {
     const o = i === 0 ? -rad(0) * 0.6 : i === S + 2 ? rad(1) * 0.6 : 0;
     const x = Math.cos(a) * r, y = Math.sin(a) * r, A = fr.normals[k], B = fr.binormals[k];
     return [q.x + A.x * x + B.x * y + t.x * o, q.y + A.y * x + B.y * y + t.y * o, q.z + A.z * x + B.z * y + t.z * o];
-  });
+  }, true);
   return g;
 }
 export function shape(pts, holes = []) {
