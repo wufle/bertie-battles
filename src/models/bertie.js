@@ -1,6 +1,6 @@
 // Bertie 1.5: retro pop-top, measured off Russell's photo.
 // Local space: metres, origin at the tow coupling, forward -Z, right (driver's side) +X.
-import { THREE, Builder, grid, rbox, box, cyl, sph, tube, extrude, roundPoly, rectPts, lerp, clamp, std, tex, canvas, rr, M, shape, xf, outward } from '../lib.js';
+import { THREE, Builder, grid, rbox, box, cyl, sph, tube, extrude, roundPoly, rectPts, lerp, clamp, std, tex, canvas, rr, M, shape, xf, outward, tess } from '../lib.js';
 import { wheelGeo } from './shark.js';
 
 const L = 4.9, H = 1.72, Y0 = 0.50, W = 2.12, NOSE = 1.28;      // body length, height, floor height, width, coupling-to-body
@@ -88,13 +88,13 @@ export function makeBertie() {
     if (P[i][1] > 0.99 && n[1] > 0.99 && P[i][0] > AXLE && n[0] < AXLE) cut.push([arch[0][0], 1], ...arch, [arch[14][0], 1]); }
   const sideGeo = (sx) => { const g = new THREE.ShapeGeometry(shape(cut.map(([u, v]) => [u * L, -v * H])), 4); const p = g.attributes.position, uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) { const u = p.getX(i) / L, v = -p.getY(i) / H; p.setXYZ(i, sx * X, yOf(v), zOf(u)); uv.setXY(i, sx > 0 ? u : 1 - u, 1 - v); }
-    return outward(g, 0, [sx, 0, 0]); };
+    return tess(outward(g, 0, [sx, 0, 0])); };
   b.add(sideGeo(1), skin(sideTexture(false))).add(sideGeo(-1), skin(sideTexture(true)));
 
   // ---- skin that wraps rear, roof and nose
   const strip = (from, to, mat, dir) => { const pts = P.slice(from, to + 1); const uvs = [];
     const g = grid(pts.length, 2, (i, j) => { const x = (j ? 1 : -1) * X; uvs.push([dir * x / W + 0.5, 1 - pts[i][1]]); return [x, yOf(pts[i][1]), zOf(pts[i][0])]; });
-    uvs.forEach((q, i) => g.attributes.uv.setXY(i, ...q)); b.add(outward(g.toNonIndexed(), [0, 1.3, zOf(0.5)]), mat); };
+    uvs.forEach((q, i) => g.attributes.uv.setXY(i, ...q)); b.add(tess(outward(g.toNonIndexed(), [0, 1.3, zOf(0.5)])), mat); };
   const n = P.length, isTop = p => p[1] < 0.002;
   const topA = P.findIndex(p => isTop(p)), topB = P.findIndex((p, i) => i > topA && !isTop(p)) - 1;
   const botA = P.findIndex(p => p[1] > 0.998), botB = n - 1 - [...P].reverse().findIndex(p => p[1] > 0.998);

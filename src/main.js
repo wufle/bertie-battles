@@ -9,6 +9,7 @@ import { Pack } from './pack.js';
 import { Park } from './park.js';
 import { Hitch } from './hitch.js';
 import { PAVED, OWN } from './street.js';
+import { mend } from './crash.js';
 import { rigBoxes } from './talk.js';
 import * as A from './audio.js';
 import { $, el, hud, clearHud, onTap, flash, card, closeCard, stripes, input } from './ui.js';
@@ -24,7 +25,7 @@ class Menu {
     this.roo = P.makeRoo(); this.roo.position.set(-5.5, 0, 6); this.roo.rotation.y = -0.6; s.add(this.roo); this.ref = new THREE.Vector3();
   }
   enter() {
-    const G = this.G; G.solo = false; G.trip = {}; G.bertie.setCamp(0); G.shark.position.set(0, 0, -SHARK.ballZ - 0.6); G.shark.rotation.set(0, 0, 0); G.bertie.position.set(0, 0, -0.6); G.bertie.rotation.set(0, 0, 0); G.shark.brakeMat.emissiveIntensity = 0.7; this.scene.add(G.shark, G.bertie); A.musicVol(0.5); clearHud(); input.onKey = null;
+    const G = this.G; G.solo = false; G.trip = {}; mend(G.shark); mend(G.bertie); G.bertie.setCamp(0); G.shark.position.set(0, 0, -SHARK.ballZ - 0.6); G.shark.rotation.set(0, 0, 0); G.bertie.position.set(0, 0, -0.6); G.bertie.rotation.set(0, 0, 0); G.shark.brakeMat.emissiveIntensity = 0.7; this.scene.add(G.shark, G.bertie); A.musicVol(0.5); clearHud(); input.onKey = null;
     const h = el('div', 'menu', `<h1><span>Bertie</span><span>Battles</span></h1>${stripes}<p>Roos don&#39;t indicate.</p>`, hud()); const go = (f, solo) => () => { A.audioInit(); A.S.tap(); G.solo = solo; G.trip = solo ? { pack: 0.75, scope: true } : {}; G.go(f); };
     onTap(el('button', 'btn primary big', 'Start the trip', h), go('pack', false)); const row = el('div', 'row', '', h); onTap(el('button', 'btn', 'Just pack', row), go('pack', true)); onTap(el('button', 'btn', 'Just hitch', row), go('hitch', true)); onTap(el('button', 'btn', 'Just drive', row), () => { go('drive', false)(); G.trip = { pack: 0.75, scope: true }; }); onTap(el('button', 'btn', 'Just park', row), go('park', true)); onTap(el('button', 'btn shedbtn', `The Shed <b>$${G.cash}</b>`, h), () => { A.audioInit(); A.S.tap(); this.shed(); });
     const b = store.get('trip', 0); if (b) el('p', 'note', `Best trip: ${b}`, h); const snd = onTap(el('button', 'ic snd', '', hud()), () => { A.audioInit(); A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); lab(); }); const lab = () => { snd.textContent = A.isMuted() ? 'Sound off' : 'Sound on'; }; lab();
@@ -81,5 +82,5 @@ addEventListener('pointerdown', () => A.audioInit(), { once: true }); addEventLi
 document.addEventListener('visibilitychange', () => { if (document.hidden) { G.pause(); A.suspend(); } else A.resume(); });
 window.gamePause = () => { G.pause(); A.suspend(); };
 window.gameBack = () => { if (G.name === 'menu') return G.cur?.back?.() ?? false; if (G.paused) { closeCard(); G.paused = false; return true; } if ($('#modal').classList.contains('open')) { closeCard(); G.go('menu'); return true; } G.pause(); return true; };
-if (DEBUG) Object.assign(window, { STREET: [...Object.values(PAVED), ...OWN], G, step, render, THREE, rigBoxes });
+if (DEBUG) Object.assign(window, { STREET: [...Object.values(PAVED), ...OWN], G, step, render, THREE, P, rigBoxes });
 window.ready = boot().catch(e => { const b = $('#boot'); if (b) b.textContent = 'Could not start 3D graphics. Update Android System WebView or Chrome, then try again.'; console.error(e.stack || e); });

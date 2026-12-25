@@ -122,6 +122,13 @@ export function outward(g, c, dir) {
   if (sum < 0) { flipWinding(g); g.computeVertexNormals(); }
   return g;
 }
+/** Split big flat triangles until no edge is longer than max, so the panel can be dented. */
+export function tess(g, max = 0.3) {
+  const q = g.index ? g.toNonIndexed() : g, K = Object.keys(q.attributes), out = Object.fromEntries(K.map(k => [k, []])), mid = (a, b) => Object.fromEntries(K.map(k => [k, a[k].map((v, i) => (v + b[k][i]) / 2)]));
+  const go = t => { let best = max, e = -1; for (let i = 0; i < 3; i++) { const a = t[i].position, b = t[(i + 1) % 3].position, d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d > best) { best = d; e = i; } } if (e < 0) { for (const v of t) for (const k of K) out[k].push(...v[k]); return; } const a = t[e], b = t[(e + 1) % 3], c = t[(e + 2) % 3], m = mid(a, b); go([a, m, c]); go([m, b, c]); };
+  const n = q.attributes.position.count; for (let i = 0; i < n; i += 3) go([0, 1, 2].map(j => Object.fromEntries(K.map(k => { const A = q.attributes[k], s = A.itemSize; return [k, Array.from(A.array.slice((i + j) * s, (i + j + 1) * s))]; }))));
+  const r = new THREE.BufferGeometry(); for (const k of K) r.setAttribute(k, new THREE.Float32BufferAttribute(out[k], q.attributes[k].itemSize)); return r;
+}
 export const mirrorX = g => xf(g.clone(), { s: [-1, 1, 1] });
 
 /** Collects geometry per material and bakes it down to one mesh per material. */

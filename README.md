@@ -29,6 +29,10 @@ Overtake road trains, brake for roos, emus and cows, and wave at oncoming driver
 | ![A road train coming the other way](docs/drive-road-train.jpg) | ![Roos crossing in front of the Shark](docs/drive-roos.jpg) |
 | ![Passing the pink lake at Hutt Lagoon](docs/drive-pink-lake.jpg) | ![Filling up at Shaz's Pies and Fuel](docs/servo.jpg) |
 
+Get it wrong and it hurts. Panels crumple, glass flies, the van can swing round, tip over and break off the towbar, and a head-on ends the leg.
+
+![A head-on crash, with the Shark's nose crushed and Bertie starting to swing](docs/drive-crash.jpg)
+
 ### 4. Park on Site 15
 
 Reverse into the bay while the blokes watch from their chairs and comment. Every shunt costs dignity.
@@ -57,7 +61,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 
 ## Test
 
-`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`. Screenshots go to `/tmp`.
+`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). Screenshots go to `/tmp`.
 
 ## Where things are
 
@@ -65,6 +69,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 - `src/pack.js`, `src/hitch.js`, `src/drive.js`, `src/park.js`: the four stages
 - `src/street.js`, `src/models/street.js`: the street in the hitching stage
 - `src/talk.js`: speech bubble placement, and Emily and Hannah in the back seat
+- `src/crash.js`: dents, debris, smoke, skid marks and tumbling
 - `src/power.js`: hybrid battery and petrol, the gauges, and filling up at a servo
 - `src/world.js`: road, sky and scenery from Perth to Kalbarri
 - `android/`: the app wrapper

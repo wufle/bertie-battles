@@ -1,5 +1,6 @@
 // BYD Shark 6, modelled from its published dimensions (5457 x 1971 x 1925 mm, 3260 wheelbase, 265/65 R18).
 // Local space: metres, forward -Z, right +X, origin on the ground at mid length. `s` runs from the nose back.
+import { GORE, CRACK } from '../crash.js';
 import { THREE, Builder, grid, rbox, box, cyl, sph, tube, extrude, roundPoly, rectPts, curve, lerp, clamp, smooth, std, tex, M, shape, xf, outward } from '../lib.js';
 
 // Proportions are scaled off BYD Australia's side-on studio photo; details off CarExpert and Auto Express photos.
@@ -181,7 +182,7 @@ export function makeShark() {
   for (let j = 1; j <= 8; j++) { const x = xr * (1 - j / 8); cap.push([x, 1, 0.06 * (1 - (x / xr) ** 2)]); }
   const full = [...cap, ...cap.slice(0, -1).reverse().map(p => [-p[0], p[1], p[2]])];
   b.add(outward(grid(NC, full.length, (i, j) => { const [x, v, up] = full[j], s = lerp(cabF(v) - bow(x, 0.10), cabR(v) + 0.02, i / (NC - 1)); return [x, lerp(belt(s), roofEdge(s), v) + up, Z(s)]; }), 0, [0, 1, 0]), paint);
-  const screen = (edge, bowBase, bowTop, dir, inX, v0, v1, o, mat) => b.add(grid(25, 10, (i, j) => {
+  const screen = (edge, bowBase, bowTop, dir, inX, v0, v1, o, mat, to = b) => to.add(grid(25, 10, (i, j) => {
     const q = (i / 24 * 2 - 1) * dir, v = lerp(v0, v1, j / 9), s0 = edge(v), x = q * (cabX(v * 0.96) - inX), w = 1 - q * q;
     return [x, lerp(belt(s0), roofEdge(s0), v) + 0.06 * w * v + 0.02 * w * (1 - v), Z(s0 - lerp(bowBase, bowTop, v) * w + dir * o)];
   }), mat);
@@ -283,6 +284,8 @@ export function makeShark() {
   }
   // brake lights brighten through this material
   car.brakeMat = M.tail; car.paint = paint;
+  // crash damage, hidden until earned: a starred windscreen and a mucky nose
+  { const k = new Builder(); screen(cabF, 0.16, 0.10, -1, 0.05, 0.03, 0.965, 0.012, CRACK(), k); car.crack = k.build({ cast: false }); const n = new Builder(); n.add(grid(25, 11, (i, j) => { const x = lerp(0.82, -0.82, i / 24), y = lerp(0.48, 1.22, j / 10); return [x, y, Z(faceS(x, y)) - 0.045]; }), GORE()); car.gore = n.build({ cast: false }); car.crack.visible = car.gore.visible = false; car.add(car.crack, car.gore); }
   car.roll = (dist, steer = 0) => { for (const w of car.wheels) { w.spin.rotation.x -= dist / w.r; if (w.front) w.pivot.rotation.y = -steer * (w.pivot.scale.x < 0 ? 1 : 1); } };
   return car;
 }
