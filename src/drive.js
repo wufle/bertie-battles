@@ -2,7 +2,8 @@
 import { THREE, clamp, lerp, smooth, pick } from './lib.js';
 import * as P from './models/props.js';
 import { SHARK } from './models/shark.js';
-import { Sky, Road, LEGS, TRIP, legAt, kmAt, KM_TOTAL } from './world.js';
+import { Sky, Road, LEGS, TRIP, legAt, kmAt, KM_TOTAL, SERVOS, SLIP, BAY, sealed } from './world.js';
+import { Power, Gauges, Bowser } from './power.js';
 import * as A from './audio.js';
 import { Kids, placeBubbles } from './talk.js';
 import { $, el, hud, clearHud, onTap, controls, flash, card, closeCard, vibrate, stripes, input } from './ui.js';
@@ -24,23 +25,24 @@ export class Drive {
   }
   enter({ from = 0 } = {}) {
     const G = this.G; this.S = from; this.d = -LANE; this.v = from ? K(60) : 0; this.psi = 0; this.ty = this.road.at(from).a; this.sw = 0; this.swv = 0; this.cond = 100; this.pts = from ? this.savePts || 0 : 0; this.t = 0; this.ents = []; this.nextE = from + 190; this.inv = 0; this.shake = 0; this.leg = -1; this.quietUntil = 0; this.stats = from && this.stats ? this.stats : { hits: 0, waves: 0, pies: 0, near: 0, fines: 0, time: 0 }; this.done = false; this.over = false; this.spinT = 0; this.boost = 0;
+    this.power = new Power(from ? this.saveP : null); if (!from) { this.bill = 0; this.rescues = 0; this.saveP = null; } this.used = from ? this.used : new Set(); this.pump = null; this.rejoin = 0;
     this.pack = G.trip.pack ?? 0.6; this.crit = 98 + this.pack * 24 + (G.has('sway') ? 14 : 0); this.cp = from;
     this.scene.add(G.shark, G.bertie); G.bertie.setCamp(0); G.shark.rotation.set(0, 0, 0);
     this.ui(); this.road.warm = false; this.road.update(this.S); this.place(0); this.camera(1); A.musicVol(0.32);
-    if (!from) { card(`${stripes}<h2>Perth to Kalbarri</h2><p>Keep left. The Shark cruises on its own. <b>GO</b> to overtake, <b>BRAKE</b> for wildlife. <b>HORN</b> shifts roos. <b>WAVE</b> at oncoming drivers, you're not an animal.</p><p class="note">${this.pack > 0.75 ? 'Bertie is packed beautifully and will sit steady past ' : this.pack > 0.45 ? 'Bertie is packed all right. The wobbles start around ' : 'Bertie is packed like a dog\'s breakfast. The wobbles start around '}${Math.round(this.crit)} km/h.</p>`, [['Hit the road', () => { closeCard(); this.live = true; A.S.horn(); }, 1]]); this.live = false; } else this.live = true;
+    if (!from) { card(`${stripes}<h2>Perth to Kalbarri</h2><p>Keep left. The Shark cruises on its own. <b>GO</b> to overtake, <b>BRAKE</b> for wildlife. <b>HORN</b> shifts roos. <b>WAVE</b> at oncoming drivers, you're not an animal.</p><p>One tank won't make it. Steer left into a <b>servo</b> to fill up. Tap the gauges for <b>EV mode</b>: no petrol while the battery lasts, but overtaking needs battery too. Braking tops it up.</p><p class="note">${this.pack > 0.75 ? 'Bertie is packed beautifully and will sit steady past ' : this.pack > 0.45 ? 'Bertie is packed all right. The wobbles start around ' : 'Bertie is packed like a dog\'s breakfast. The wobbles start around '}${Math.round(this.crit)} km/h.</p>`, [['Hit the road', () => { closeCard(); this.live = true; A.S.horn(); }, 1]]); this.live = false; } else this.live = true;
   }
-  exit() { for (const e of this.ents) this.scene.remove(e.obj); this.ents = []; A.quiet(); clearHud(); }
+  exit() { A.hornUp(); hud().classList.remove('atservo'); for (const e of this.ents) this.scene.remove(e.obj); this.ents = []; A.quiet(); clearHud(); }
   ui() {
     clearHud(); this.ctl = controls({}); const h = hud(), top = el('div', 'topbar', '', h);
-    this.uCond = el('div', 'cond', '<b>Bertie</b><div class="bar"><i></i></div>', top); this.uTrip = el('div', 'trip', '<div class="line"><i></i>' + LEGS.map(l => `<u style="left:${l.s0 / TRIP * 100}%"></u>`).join('') + '</div><span></span>', top);
+    this.uCond = el('div', 'cond', '<b>Bertie</b><div class="bar"><i></i></div>', top); this.uTrip = el('div', 'trip', '<div class="line"><i></i>' + LEGS.map(l => `<u style="left:${l.s0 / TRIP * 100}%"></u>`).join('') + SERVOS.map(q => `<s style="left:${q.s / TRIP * 100}%"></s>`).join('') + '</div><span></span>', top);
     const right = el('div', 'tr', '', top); this.uPts = el('div', 'pts', '0', right); onTap(el('button', 'ic', 'View', right), () => { this.view = (this.view + 1) % 3; A.S.tap(); }); onTap(el('button', 'ic', 'II', right), () => this.G.pause());
-    this.uSpd = el('div', 'spd', '<b>0</b><span>km/h</span>', h); this.uRadio = el('div', 'radio', '', h); this.kids = new Kids(this.G, 'drive', 16);
-    const horn = el('button', 'act horn', 'HORN', h), wave = el('button', 'act wave', 'WAVE', h); horn.addEventListener('pointerdown', e => { e.preventDefault(); this.horn(); }); wave.addEventListener('pointerdown', e => { e.preventDefault(); this.wave(); });
-    input.onKey = k => { if (k === 'h') this.horn(); if (k === ' ') this.wave(); if (k === 'v') this.view = (this.view + 1) % 3; };
+    this.uSpd = el('div', 'spd', '<b>0</b><span>km/h</span>', h); this.uRadio = el('div', 'radio', '', h); this.gauges = new Gauges(() => this.live && this.power.toggle()); this.kids = new Kids(this.G, 'drive', 16);
+    const horn = el('button', 'act horn', 'HORN', h), wave = el('button', 'act wave', 'WAVE', h); horn.addEventListener('pointerdown', e => { e.preventDefault(); try { horn.setPointerCapture(e.pointerId); } catch { /* synthetic */ } this.horn(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) horn.addEventListener(k, A.hornUp); horn.addEventListener('contextmenu', e => e.preventDefault()); wave.addEventListener('pointerdown', e => { e.preventDefault(); this.wave(); });
+    input.onKey = k => { if (k === 'h') { this.horn(); setTimeout(A.hornUp, 350); } if (k === 'e' && this.live) this.power.toggle(); if (k === ' ') this.wave(); if (k === 'v') this.view = (this.view + 1) % 3; };
   }
   radio(k) { this.uRadio.textContent = 'UHF 40: ' + pick(UHF[k]); this.uRadio.classList.add('show'); A.S.radio(); clearTimeout(this.rt); this.rt = setTimeout(() => this.uRadio.classList.remove('show'), 4200); }
   score(n, why) { this.pts = Math.max(0, this.pts + n); if (why) { const p = el('div', 'pop ' + (n < 0 ? 'bad' : ''), `${n > 0 ? '+' : ''}${n} ${why}`, hud()); p.style.marginTop = document.querySelectorAll('.pop').length * 28 - 28 + 'px'; setTimeout(() => p.remove(), 1500); } }
-  horn() { if (!this.live) return; A.S.horn(); for (const e of this.ents) if (e.type === 'roo' && e.wait && e.s - this.S < 85 && e.s > this.S) { e.wait = false; e.scared = true; e.vd = Math.sign(e.d) * 6; if (!this.hornPt) { this.score(20, 'shooed a roo'); } } }
+  horn() { if (!this.live) return; A.hornDown(); for (const e of this.ents) if (e.type === 'roo' && e.wait && e.s - this.S < 85 && e.s > this.S) { e.wait = false; e.scared = true; e.vd = Math.sign(e.d) * 6; if (!this.hornPt) { this.score(20, 'shooed a roo'); } } }
   wave() {
     if (!this.live || this.waveCd > 0) return; this.waveCd = 0.6; const e = this.ents.find(q => q.onc && !q.waved && q.s - this.S < 120 && q.s > this.S - 4);
     if (e) { e.waved = true; this.stats.waves++; const n = 25 + Math.min(100, this.stats.waves * 5); this.score(n, pick(['waved back', 'two-finger wave returned', 'g\'day acknowledged', 'nod received'])); A.S.good(); if (e.kind === 'truck') A.S.truck(); } else flash('Waved at nobody', 'small', 700);
@@ -61,6 +63,7 @@ export class Drive {
     for (const k in w) q.push([k, w[k]]); let r = Math.random() * q.reduce((a, b) => a + b[1], 0), k = q[0][0]; for (const [n, x] of q) if ((r -= x) <= 0) { k = n; break; } if (k === this.lastK && k !== 'onc') k = 'onc'; this.lastK = k;
     const busy = this.ents.some(e => e.type === 'car' && !e.onc && e.s > this.S), calm = this.t < this.quietUntil;
     if ((k === 'slowvan' || k === 'slowtruck') && (busy || s > TRIP - 500)) k = 'pie'; if ((k === 'onc' || k === 'oncTruck') && calm) k = 'hole';
+    if (k !== 'onc' && k !== 'oncTruck' && SERVOS.some(v => s > v.s - SLIP - 40 && s < v.s + 70)) k = 'onc';
     const lane = Math.random() < 0.72 ? -LANE : LANE, jit = (Math.random() - 0.5) * 1.6;
     if (k === 'onc') this.vehicle(pick(['c', 'c', 'c', 'tourer']), s, true, 92 + Math.random() * 16); else if (k === 'oncTruck') { this.vehicle('truck', s, true, 90); this.radio('onc'); }
     else if (k === 'slowvan') { this.vehicle('tourer', s - 150, false, 68); this.radio('slowvan'); } else if (k === 'slowtruck') { const e = this.vehicle('truck', s - 130, false, 66); e.call = true; }
@@ -114,13 +117,17 @@ export class Drive {
 
   // ---------------------------------------------------------------- the rig
   physics(dt, c) {
-    const kmh = this.v / W * 3.6, rough = Math.abs(this.d) > 3.9; let want = this.live ? 96 : 0; if (this.live && this.S > TRIP - 60) want = 40;
+    const kmh = this.v / W * 3.6, rough = Math.abs(this.d) > 3.9 && !sealed(this.S, this.d), P = this.power, bay = this.bay; let want = this.live ? 96 : 0; if (this.live && this.S > TRIP - 60) want = 40;
     // the Shark's cruise control holds back behind slower traffic, unless you plant it
     for (const e of this.ents) if (e.type === 'car' && !e.onc && !e.done) { const gap = e.s - e.hl - this.S - 2.65; if (gap > -2 && gap < 34 && Math.abs(e.d - this.d) < 2.1) want = Math.min(want, e.vs / K(1) + (gap - 14) * 1.6); } let acc = 0;
-    if (c.brake) acc = -K(62); else if (c.go && this.live) acc = kmh < 134 ? K(lerp(26, 5, kmh / 134)) * (this.G.has('snorkel') ? 1.25 : 1) : 0; else acc = clamp((K(want) - this.v) * 0.9, -K(want < 90 ? 34 : 12), K(19)); if (rough && !this.G.has('tyres')) acc -= this.v * 0.38; if (this.cond < 25) acc -= Math.max(0, kmh - 85) * 0.08;
-    this.v = clamp(this.v + acc * dt, 0, K(136)); this.braking = c.brake;
+    if (c.brake) acc = -K(62); else if (c.go && this.live) acc = kmh < 134 ? K(lerp(26, 5, kmh / 134)) * (this.G.has('snorkel') ? 1.25 : 1) * P.shove : 0; else acc = clamp((K(want) - this.v) * 0.9, -K(want < 90 ? 34 : 12), K(19)); if (rough && !this.G.has('tyres')) acc -= this.v * 0.38; if (this.cond < 25) acc -= Math.max(0, kmh - 85) * 0.08;
+    if (P.dead && acc > 0) acc = -K(9);
+    if (bay) acc = Math.min(acc, clamp((Math.sqrt(2 * 13 * Math.max(0, bay.s - 0.3 - this.S)) - this.v) / Math.max(dt, 0.008), -30, 8)); // roll up to the pumps by itself
+    this.v = clamp(this.v + acc * dt, 0, K(136)); this.braking = c.brake || (!!bay && acc < -2); const s0 = this.S;
     const grip = clamp(this.v / 14, 0, 1), f = this.road.at(this.S, 0, this.o); this.psi += (c.steer * lerp(0.24, 0.135, clamp(kmh / 120, 0, 1)) * grip - this.psi) * Math.min(1, dt * 4.2);
     this.d += (Math.sin(this.psi) * this.v - f.k * this.v * this.v * 0.075) * dt; this.S += Math.cos(this.psi) * this.v * dt;
+    if (bay) { this.psi *= 1 - Math.min(1, dt * 5); this.d += clamp(BAY - this.d, -3.5, 3.5) * Math.min(1, dt * 2.6) * grip; } else if (this.rejoin > 0) { this.rejoin -= dt; if (this.d < -LANE - 0.4) this.d += Math.min(3, -LANE - this.d) * dt * grip * 1.1; }
+    if (this.live) P.use(dt, Math.max(0, kmAt(this.S) - kmAt(s0)), kmh / 96, { go: c.go, brake: c.brake || !!bay, slope: f.pitch, windy: LEGS[legAt(Math.min(this.S, TRIP - 1))].windy });
     if (Math.abs(this.d) > 8.2) { this.d = Math.sign(this.d) * 8.2; this.psi *= 0.5; if (this.inv <= 0 && this.v > K(30)) { this.hurt(9, 'That\'s the bush, mate', 'thud'); this.v *= 0.6; this.inv = 1; } }
     if (rough && this.v > 4) { this.swv += (Math.random() - 0.5) * dt * 7; this.shake = Math.max(this.shake, 0.12); this.puff(2); }
     // caravan sway: damped spring whose damping fades, then reverses, past the critical speed
@@ -129,9 +136,17 @@ export class Drive {
     const amp = Math.hypot(this.sw, this.swv / 3.74); this.amp = amp; if (amp > 0.15 && this.live) { this.shake = Math.max(this.shake, amp * 0.7); this.wob = (this.wob || 0) + dt; if (this.wob > 0.6) { this.wob = 0; this.hurt(amp > 0.3 ? 5 : 2, 'Bertie\'s got the wobbles! Ease off', 'thud'); } } else this.wob = 0; if (amp > 0.42 && this.v > K(60)) this.v -= dt * K(50);
     const yaw = f.a + this.psi; this.ty += this.v / LT * Math.sin(yaw - this.ty) * dt; this.boost -= dt; this.inv -= dt;
   }
+  /** The servo whose slip lane we've turned into, if any. */
+  get bay() { const v = this.next; return this.live && v && this.S > v.s - SLIP + 12 && this.S < v.s + 2 && this.d < -4.3 && !this.used.has(v) ? v : null; }
+  get next() { return SERVOS.find(v => v.s > this.S - 4); }
+  servos() {
+    if (this.pump) return; const v = this.bay; if (v && this.v < 0.9 && this.S > v.s - 6) { this.live = false; this.v = 0; this.used.add(v); A.hornUp(); this.kids.next = this.kids.t + 1e3; hud().classList.add('atservo'); this.pump = new Bowser(this, v, bill => { hud().classList.remove('atservo'); this.bill += bill; this.pump = null; this.live = true; this.rejoin = 5; this.inv = 3; this.nextE = Math.max(this.nextE, this.S + 60); this.kids.next = this.kids.t + 28; A.S.tap(); }); return; }
+    if (this.live && this.power.dead && this.v < 0.8) { this.live = false; this.rescues++; for (const e of this.ents) this.scene.remove(e.obj); this.ents = []; A.S.sad();
+      card(`${stripes}<h2>Out of juice</h2><p>${pick(['The RAC bloke pulls up, looks at the servo sign behind you, and says nothing.', 'No petrol, no battery, and Emily needs to wee.', 'A grey nomad lends you two jerry cans and forty minutes of advice.'])}</p><p class="note">25 litres, $60, and 100 points off for the story he'll tell at the pub.</p>`, [['Pour it in', () => { closeCard(); this.bill += 60; this.score(-100, 'ran dry'); this.power.fuel = 25; this.power.batt = 30; this.live = true; this.nextE = this.S + 120; }, 1]]); }
+  }
   place(dt) {
-    const G = this.G, f = this.road.at(this.S, this.d, this.o), yaw = f.a + this.psi, bump = Math.sin(this.S * 1.7) * 0.006 * Math.min(1, this.v / 20) + (Math.abs(this.d) > 3.9 ? Math.sin(this.S * 3.1) * 0.03 : 0);
-    const y = Math.abs(this.d) > 5 ? lerp(f.y, this.road.land(this.S, this.d), smooth(5, 6.5, Math.abs(this.d))) : f.y; this.lean = lerp(this.lean || 0, clamp((this.v * (this.psi - (this.pp || 0)) / Math.max(dt, 0.01)) * 0.008, -0.05, 0.05), 0.1); this.pp = this.psi;
+    const G = this.G, f = this.road.at(this.S, this.d, this.o), yaw = f.a + this.psi, bump = Math.sin(this.S * 1.7) * 0.006 * Math.min(1, this.v / 20) + (Math.abs(this.d) > 3.9 && !sealed(this.S, this.d) ? Math.sin(this.S * 3.1) * 0.03 : 0);
+    const y = Math.abs(this.d) > 5 && !sealed(this.S, this.d) ? lerp(f.y, this.road.land(this.S, this.d), smooth(5, 6.5, Math.abs(this.d))) : f.y; this.lean = lerp(this.lean || 0, clamp((this.v * (this.psi - (this.pp || 0)) / Math.max(dt, 0.01)) * 0.008, -0.05, 0.05), 0.1); this.pp = this.psi;
     G.shark.position.set(f.x, y + bump, f.z); G.shark.rotation.set(f.pitch + (this.braking ? -0.012 : 0), -yaw, this.lean, 'YXZ'); G.shark.roll(this.v * dt / W, input.steer * 0.3);
     G.shark.brakeMat.emissiveIntensity = this.braking ? 2.6 : 0.7;
     const hx = f.x - Math.sin(yaw) * -HITCH * 1, sinY = Math.sin(yaw), cosY = Math.cos(yaw), hit = 2.83, ty = this.ty + this.sw; const X = f.x - sinY * hit, Z = f.z + cosY * hit, t = this.road.at(this.S - hit - LT, 0, this.o2); this.trailD = this.d - hit * Math.sin(this.psi) - LT * Math.sin(ty - t.a);
@@ -140,6 +155,7 @@ export class Drive {
   camera(k) {
     const f = this.o, S = this.S, b = this.road.at(S, 0, f), V = this.view; let p, l; const sh = this.shake * 0.25, r = () => (Math.random() - 0.5) * sh;
     if (V === 1) { const q = this.road.at(S + 0.6, this.d + 0.0, f), yaw = q.a + this.psi; p = new THREE.Vector3(q.x + Math.sin(yaw) * 0.1, q.y + 2.05, q.z - Math.cos(yaw) * 0.1); l = new THREE.Vector3(q.x + Math.sin(yaw) * 30, q.y + 1.2 + Math.sin(q.pitch) * 30, q.z - Math.cos(yaw) * 30); k = 1; }
+    else if (this.pump || (this.bay && this.bay.s - S < 26)) { let q = this.road.at(S + 9.5, 5.2, f); p = new THREE.Vector3(q.x, q.y + 3.1, q.z); q = this.road.at(S - 2.4, this.d + 0.5, f); l = new THREE.Vector3(q.x, q.y + (this.pump ? -2.3 : 1.0), q.z); k *= 0.6; } // round the side, so the canopy isn't in the way
     else { const back = V === 0 ? 15.2 : 12, side = V === 0 ? 3.0 : 5.4, up = V === 0 ? 5.7 : 3.4; let q = this.road.at(S - back, this.d * 0.8 + side, f); p = new THREE.Vector3(q.x, q.y + up, q.z); q = this.road.at(S + (V === 0 ? 13 : 5), this.d * 0.8 + (V === 0 ? 0.4 : 0), f); l = new THREE.Vector3(q.x, q.y + 0.6, q.z); }
     this.cp3 ||= p.clone(); this.cl3 ||= l.clone(); if (k === 1) { this.cp3.copy(p); this.cl3.copy(l); } else { this.cp3.lerp(p, k); this.cl3.lerp(l, k); if (this.cp3.distanceTo(p) > 25) this.cp3.copy(p); }
     this.cam.position.copy(this.cp3); this.cam.position.x += r(); this.cam.position.y += r(); this.cam.lookAt(this.cl3); const fov = (V === 1 ? 62 : 54) + clamp(this.v / K(130), 0, 1) * 10; if (Math.abs(fov - this.cam.fov) > 0.05) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
@@ -147,20 +163,21 @@ export class Drive {
   puff(n) { for (let i = 0; i < n; i++) { const j = this.dustI = (this.dustI + 1) % this.dustV.length, q = this.dustV[j], g = Math.random() > 0.5 ? this.G.shark : this.G.bertie; q.t = 1; const e = Math.random() > 0.5 ? 1 : -1, w = new THREE.Vector3(e * 0.9, 0.3, g === this.G.shark ? 1.8 : 4).applyEuler(g.rotation).add(g.position); this.dustP.set([w.x, w.y, w.z], j * 3); q.v = [(Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 3]; } }
   update(dt) {
     this.t += dt; if (this.live) this.stats.time += dt; const auto = this.G.auto; let c = this.ctl.tick(dt); if (auto) c = auto(this); c = this.live ? { ...c } : { steer: 0, go: false, brake: true }; c.steer = clamp(c.steer + this.kids.update(dt, this.live, this.amp > 0.12 || this.spinT > 0) * 0.6, -1, 1); this.waveCd = (this.waveCd || 0) - dt;
-    this.physics(dt, c); if (this.live && this.S > this.nextE && this.S < TRIP - 330) this.spawn(); this.place(dt); this.entities(dt); this.road.update(this.S); this.road.tick(this.t); this.shake *= 1 - Math.min(1, dt * 4);
+    this.physics(dt, c); this.servos(); if (this.pump) this.pump.update(dt); this.gauges.show(this.power); if (this.live && this.S > this.nextE && this.S < TRIP - 330) this.spawn(); this.place(dt); this.entities(dt); this.road.update(this.S); this.road.tick(this.t); this.shake *= 1 - Math.min(1, dt * 4);
     for (let i = 0; i < this.dustV.length; i++) { const q = this.dustV[i]; if (q.t > 0) { q.t -= dt * 0.9; for (let a = 0; a < 3; a++) this.dustP[i * 3 + a] += q.v[a] * dt; if (q.t <= 0) this.dustP[i * 3 + 1] = -999; } } this.dust.geometry.attributes.position.needsUpdate = true;
     this.camera(Math.min(1, dt * 7)); this.kids.shake(this.cam, this.view === 1 ? 0.07 : 0.16); placeBubbles(this.G, this.cam, [this.kids.bubble]); this.sky.follow(this.G.shark.position.clone().lerp(this.G.bertie.position, 0.6), this.cam);
     const li = legAt(Math.min(this.S, TRIP - 1)), L = LEGS[li], N = LEGS[Math.min(li + 1, LEGS.length - 1)], part = clamp((this.S - L.s0) / L.len, 0, 1); if (Math.floor(this.t * 5) !== this.todT) { this.todT = Math.floor(this.t * 5); this.sky.set(L.tod, N.tod, smooth(0.35, 1, part)); }
-    if (li !== this.leg && this.live) { this.leg = li; if (li) { this.cp = L.s0; this.savePts = this.pts; A.S.good(); } flash(`<em>${L.name}</em><small>${L.blurb}</small>`, 'town', 3000); }
-    A.drive(this.v / W, c.go ? 1 : 0.3, Math.abs(this.d) > 3.9);
+    if (li !== this.leg && this.live) { this.leg = li; if (li) { this.cp = L.s0; this.savePts = this.pts; this.saveP = this.power.save(); A.S.good(); } flash(`<em>${L.name}</em><small>${L.blurb}</small>`, 'town', 3000); }
+    A.drive(this.v / W, c.go ? 1 : 0.3, Math.abs(this.d) > 3.9 && !sealed(this.S, this.d), !this.power.electric);
     const kmh = Math.round(this.v / W * 3.6); if (kmh !== this.uk) { this.uk = kmh; this.uSpd.firstChild.textContent = kmh; this.uSpd.className = 'spd' + (kmh > this.crit + (this.boost > 0 ? 16 : 0) ? ' hot' : kmh > 113 ? ' warm' : ''); }
     const cd = Math.round(this.cond); if (cd !== this.uc) { this.uc = cd; const b = this.uCond.querySelector('i'); b.style.width = cd + '%'; this.uCond.className = 'cond' + (cd < 30 ? ' low' : ''); } if (this.pts !== this.up) { this.up = this.pts; this.uPts.textContent = this.pts; }
-    const km = Math.max(0, Math.round(KM_TOTAL - kmAt(this.S))); if (km !== this.ukm) { this.ukm = km; this.uTrip.querySelector('i').style.width = clamp(this.S / TRIP, 0, 1) * 100 + '%'; this.uTrip.querySelector('span').textContent = `${km} km to Kalbarri`; }
+    const km = Math.max(0, Math.round(KM_TOTAL - kmAt(this.S))); const nx = this.next, gap = nx ? nx.s - this.S : 1e9, kmS = nx ? Math.round(kmAt(nx.s) - kmAt(this.S)) : 0, say = this.pump || !this.live ? '' : gap < 330 && gap > 0 ? (gap < 125 ? 'Servo. Steer left now!' : `Servo on the left, ${Math.round(gap / 10) * 10} m`) : this.power.fuel < 22 ? (nx ? `Petrol for ${Math.round(this.power.range)} km. Servo in ${kmS} km` : `Petrol for ${Math.round(this.power.range)} km, ${km} to go`) : ''; if (km + say !== this.ukm) { this.ukm = km + say; this.uTrip.classList.toggle('alert', !!say); this.uTrip.querySelector('i').style.width = clamp(this.S / TRIP, 0, 1) * 100 + '%'; this.uTrip.querySelector('span').textContent = say || `${km} km to Kalbarri`; }
     if (this.cond <= 0 && !this.over) { this.over = true; this.live = false; A.S.sad(); const from = this.cp; setTimeout(() => card(`${stripes}<h2>Bertie's had it</h2><p>${pick(['The RAC bloke shook his head, then took a photo.', 'You are now a tourist attraction near ' + LEGS[legAt(from)].name + '.', 'There are teaspoons across three shires.'])}</p>`, [['Patch her up and go again', () => { closeCard(); this.exit(); this.enter({ from: Math.max(from, 1) }); }, 1], ['Main menu', () => { closeCard(); this.G.go('menu'); }]]), 900); }
     if (this.S >= TRIP && !this.done) { this.done = true; this.live = false; this.finish(); }
   }
   finish() {
-    const s = this.stats, G = this.G; G.trip.cond = this.cond; G.trip.pts = this.pts; G.trip.stats = s; const paid = G.earn(this.pts * 0.6 + this.cond * 2); A.S.cheer(); const m = Math.floor(s.time / 60), ss = String(Math.floor(s.time % 60)).padStart(2, '0');
-    setTimeout(() => card(`${stripes}<h2>Kalbarri!</h2><div class="stats"><div><b>${Math.round(this.cond)}%</b>Bertie intact</div><div><b>${this.pts}</b>road points</div><div><b>${s.waves}</b>waves returned</div><div><b>${s.near}</b>near misses</div><div><b>${s.pies}</b>pies</div><div><b>${m}:${ss}</b>drive time</div></div><p>${s.fines ? `${s.fines} speeding fine${s.fines > 1 ? 's' : ''} in the mail. ` : ''}<b>You earned $${paid}.</b> Now the hard bit. The blokes at the caravan park have seen you coming and pulled up chairs.</p>`, [['Face the blokes', () => { closeCard(); G.go('park'); }, 1]]), 1200);
+    const s = this.stats, G = this.G; G.trip.cond = this.cond; G.trip.pts = this.pts; G.trip.stats = s; const paid = G.earn(Math.max(20, this.pts * 0.6 + this.cond * 2 - this.bill)); A.S.cheer(); const m = Math.floor(s.time / 60), ss = String(Math.floor(s.time % 60)).padStart(2, '0');
+    setTimeout(() => card(`${stripes}<h2>Kalbarri!</h2><div class="stats"><div><b>${Math.round(this.cond)}%</b>Bertie intact</div><div><b>${this.pts}</b>road points</div><div><b>${s.waves}</b>waves returned</div><div><b>${s.near}</b>near misses</div><div><b>${s.pies}</b>pies</div><div><b>${m}:${ss}</b>drive time</div></div><p>${s.fines ? `${s.fines} speeding fine${s.fines > 1 ? 's' : ''} in the mail. ` : ''}${this.bill >= 1 ? `The servos got $${Math.round(this.bill)} of it. ` : ''}<b>You earned $${paid}.</b> Now the hard bit. The blokes at the caravan park have seen you coming and pulled up chairs.</p>`, [['Face the blokes', () => { closeCard(); G.go('park'); }, 1]]), 1200);
   }
 }
+Drive.SERVOS = SERVOS;

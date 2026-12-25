@@ -18,7 +18,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 
 ## Test
 
-`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `drive`, `park`, `shed`, `drivemods`. Screenshots go to `/tmp`.
+`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `drive`, `park`, `shed`, `drivemods`. Screenshots go to `/tmp`.
 
 ## Layout
 
@@ -26,5 +26,6 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 - `src/pack.js`, `src/hitch.js`, `src/drive.js`, `src/park.js`: the four stages
 - `src/street.js`, `src/models/street.js`: the street in the hitching stage
 - `src/talk.js`: speech bubble placement, and Emily and Hannah in the back seat
+- `src/power.js`: hybrid battery and petrol, the gauges, and filling up at a servo
 - `src/world.js`: road, sky and scenery from Perth to Kalbarri
 - `android/`: the app wrapper
