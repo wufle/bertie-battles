@@ -86,7 +86,8 @@ export class Hitch {
   update(dt) {
     this.t += dt; const c0 = this.ctl.tick(dt, 7), c = this.G.auto ? this.G.auto(this) : c0, on = this.live && !this.end && this.phase !== 1, tow = this.phase === 2; const want = on ? (c.go ? (tow ? 4.6 : 3) : c.brake ? -1.7 : 0) : 0; this.v += clamp(want - this.v, -dt * 4, dt * (tow ? 2.6 : 4));
     const r = this.r, old = { ...r }, rev = this.v < -0.02 || (c.brake && this.v < 0.3); const ts = c.steer * MAXS; this.st += clamp(ts - this.st, -dt * 2.6, dt * 2.6); if (Math.abs(this.v) > 0.004) { rigStep(r, this.v, this.st, dt); if (!this.on) r.tt = VAN.th; } this.cool -= dt; this.warn -= dt;
-    if (tow && Math.abs(r.th - r.tt) > 1.2) { const back = this.v < 0; Object.assign(r, old); if (back) this.v = 0; else r.tt += (r.th - r.tt > 0 ? 1 : -1) * dt; if (this.cool <= 0) { this.cool = 2; this.lose(back ? 5 : 2); flash('Jackknife!', 'bad'); A.S.thud(); } }
+    const bend = Math.abs(r.th - r.tt); if (tow && (bend > 1.2 || (this.v < 0 && bend > 1 && bend > Math.abs(old.th - old.tt)))) { // in reverse it stops while full lock can still straighten it
+      const back = this.v < 0; Object.assign(r, old); if (back) this.v = 0; else r.tt += (r.th - r.tt > 0 ? 1 : -1) * dt; if (this.cool <= 0) { this.cool = 2; this.lose(back ? 5 : 2); flash('Jackknife!', 'bad'); A.S.thud(); } }
     if (on) this.solid(old);
     // coupling
     let gap = null; if (this.phase === 0) { const [bx, bz] = this.ball(), dx = CUP[0] - bx, dz = CUP[1] - bz; gap = Math.hypot(dx, dz); if (on && gap < 0.30 && Math.abs(this.v) < 2) { const bend = Math.abs(r.th - VAN.th); if (bend < 1.08) this.couple(); else if (this.warn <= 0) { this.warn = 3; flash('Too crooked. Straighten up a bit', 'bad'); } }
