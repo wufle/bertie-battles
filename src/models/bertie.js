@@ -219,7 +219,7 @@ export function makeBertie() {
 
   // ---- wheels
   const wb = new Builder(), cream = std(0xc4c4c0, 0.4, 0.5); wheelGeo(wb, { r: R, w: 0.21, rim: 0.205, style: 'steel', road: true, matRim: cream, matFace: cream }, [0, 0, 0]);
-  const proto = wb.build(); van.wheels = [];
+  van.rims = [cream]; const proto = wb.build(); van.wheels = [];
   for (const e of [1, -1]) { const p = new THREE.Group(), w = proto.clone(); p.position.set(e * (X - 0.15), R, zOf(AXLE)); if (e < 0) p.scale.x = -1; p.add(w); van.add(p); van.wheels.push(w); }
   van.roll = d => { for (const w of van.wheels) w.rotation.x -= d / R; };
   van.setCamp = t => { van.setPop(t); van.setLegs(t); van.setJockey(t); van.setStep(t); };

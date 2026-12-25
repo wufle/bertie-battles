@@ -6,6 +6,8 @@
 
 A 3D Android driving game about towing a retro pop-top called Bertie from Perth to Kalbarri behind a blue BYD Shark. That's 585 km of road trains, roos and unsolicited advice.
 
+**[Download the latest APK](https://github.com/wufle/bertie-battles/releases/latest)** and open it on your phone. Android will ask you to allow the install, because it isn't from the Play Store.
+
 ## The trip
 
 ### 1. Pack the van
@@ -41,6 +43,22 @@ Reverse into the bay while the blokes watch from their chairs and comment. Every
 |---|---|
 | ![Lining up for the bay as the blokes look on](docs/park.jpg) | ![Set up at camp](docs/camp.jpg) |
 
+### The driver's seat
+
+Turn this on from the menu to hitch, drive and park from behind the wheel. There's no view from above and no guide lines, just the windscreen, two working mirrors and a reversing camera for hitching up. Faster drivers come up behind you, so check before you pull out.
+
+![Behind the wheel, with Bertie in both mirrors and a road train coming past](docs/seat.jpg)
+
+Win a stage this way and you keep its reward in any view:
+
+| Badge | How | Reward |
+|---|---|---|
+| Court royalty | Hitch up and leave the court, 60% neighbourly or better | Neighbours stay patient twice as long |
+| Road captain | Reach Kalbarri | Slow traffic pulls over |
+| Site 15 legend | Back Bertie onto Site 15 | Parking mistakes cost half the dignity |
+
+All three together earn gold wheels and 50% more money.
+
 ### The Shed
 
 Every stage pays cash. Spend it on ten upgrades, from a bull bar and light bar to flamingos.
@@ -61,7 +79,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 
 ## Test
 
-`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). Screenshots go to `/tmp`.
+`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `seat` checks the driver's seat option and rewards, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
 
 ## Where things are
 
@@ -69,6 +87,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 - `src/pack.js`, `src/hitch.js`, `src/drive.js`, `src/park.js`: the four stages
 - `src/street.js`, `src/models/street.js`: the street in the hitching stage
 - `src/talk.js`: speech bubble placement, and Emily and Hannah in the back seat
+- `src/cab.js`: the driver's seat, its mirrors and the reversing camera
 - `src/crash.js`: dents, debris, smoke, skid marks and tumbling
 - `src/power.js`: hybrid battery and petrol, the gauges, and filling up at a servo
 - `src/world.js`: road, sky and scenery from Perth to Kalbarri

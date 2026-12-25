@@ -275,7 +275,7 @@ export function makeShark() {
   // ---- wheels (separate so they roll and steer)
   car.wheels = [];
   const rimMat = std(0x15171a, 0.35, 0.6), wb = new Builder();
-  wheelGeo(wb, { r: R_TYRE, w: 0.265, rim: 0.256, matRim: rimMat, matFace: std(0x17191c, 0.3, 0.6), road: true }, [0, 0, 0]);
+  const faceMat = std(0x17191c, 0.3, 0.6); car.rims = [rimMat, faceMat]; wheelGeo(wb, { r: R_TYRE, w: 0.265, rim: 0.256, matRim: rimMat, matFace: faceMat, road: true }, [0, 0, 0]);
   const proto = wb.build(); for (const m of proto.children) m.castShadow = m.material === M.rubber;
   for (const [x, z, front] of [[-1, AX_F, 1], [1, AX_F, 1], [-1, AX_R, 0], [1, AX_R, 0]]) {
     const pivot = new THREE.Group(), w = proto.clone(); pivot.position.set(x * 0.83, R_TYRE, Z(z));
