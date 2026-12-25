@@ -18,7 +18,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 
 ## Test
 
-`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `hitch`, `hitchbad`, `drive`, `park`, `shed`, `drivemods`. Screenshots go to `/tmp`.
+`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `hitch`, `hitchbad`, `tanya`, `drive`, `park`, `shed`, `drivemods`. Screenshots go to `/tmp`.
 
 ## Layout
 

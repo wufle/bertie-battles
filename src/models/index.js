@@ -14,3 +14,4 @@ export function plants() { const g = new THREE.Group(); Object.values(P.bush).fo
 export function stuff() { const g = new THREE.Group(); Object.keys(P.packables).forEach((k, i) => { const m = P.makePackable(k); m.position.set((i % 6) * 1.5 - 3.7, 0, Math.floor(i / 6) * 1.2); g.add(m); }); return g; }
 import { buildStreet } from './street.js';
 export function street() { const g = new THREE.Group(); buildStreet(g); return g; }
+export function ladies() { const g = new THREE.Group(); [['tanya', 'panic', 0.4], ['tanya', 'point', 0], ['kerry', 'admire', 0], ['kerry', 'clap', 0.16]].forEach(([k, m, t], i) => { const b = P.makeBloke(P.LADIES[k]); b.position.x = i * 1.1 - 1.6; b.rotation.y = 0.15; b.pose(m, t); g.add(b); }); return g; }
