@@ -34,7 +34,7 @@ class Menu {
   /** What the driver's seat is, and what it's worth. */
   pitch(done) {
     const G = this.G, rows = ELITE.map(e => `<li class="${G.perk(e.id) ? 'got' : ''}"><b>${e.name}</b> ${G.perk(e.id) ? 'Earned. ' : e.how + '. '}<em>${e.does}</em></li>`).join('');
-    card(`${stripes}<h2>Driver's seat</h2><p>See it all from behind the wheel. No view from above and no guide lines, just the windscreen and your mirrors. Win a stage this way and the reward is yours for good, in any view.</p><ul class="badges">${rows}</ul><p class="note">Win all three for gold wheels and 50% more money.</p>`, [['Hop in', () => { closeCard(); G.setSeat(true); done(); }, 1], ['Not today', () => closeCard()]]);
+    card(`${stripes}<h2>Driver's seat</h2><p>See it all from behind the wheel. No view from above and no guide lines, just the windscreen and your mirrors. Drag the view to turn your head. Tap a mirror to make it bigger or put it away. Win a stage this way and the reward is yours for good, in any view.</p><ul class="badges">${rows}</ul><p class="note">Win all three for gold wheels and 50% more money.</p>`, [['Hop in', () => { closeCard(); G.setSeat(true); done(); }, 1], ['Not today', () => closeCard()]]);
   }
   /** Upgrade shop. Tapping a row fits the part to the model as a preview; buying it keeps it. */
   shed(sel) {
@@ -71,6 +71,7 @@ const G = { renderer, weak: 0, trip: {}, solo: false, scenes: {}, cur: null, dt:
   has(id) { return G.own.includes(id) && !G.off.includes(id); },
   // driver's seat: win a stage using only the mirrors and it pays off for good
   seat: store.get('seat', false), elite: store.get('elite', []), plain: store.get('plain', false), rode: false, get legend() { return G.elite.length === ELITE.length; },
+  panes(v) { if (v) store.set('panes', v); return v || store.get('panes', {}); },
   setSeat(v) { G.seat = v; store.set('seat', v); },
   perk(k) { return G.elite.includes(k); },
   gild() { const on = G.legend && !G.plain; for (const m of [G.shark, G.bertie]) for (const r of m.rims) { r.was ||= [r.color.getHex(), r.metalness, r.roughness]; r.color.set(on ? 0xd9a62e : r.was[0]); r.metalness = on ? 0.95 : r.was[1]; r.roughness = on ? 0.24 : r.was[2]; } },
@@ -88,7 +89,7 @@ let dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, seen = 0;
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h); if (G.cur) { G.cur.cam.aspect = w / h; G.cur.cam.updateProjectionMatrix(); } document.body.classList.toggle('tall', h > w); }
 addEventListener('resize', resize);
 function step(dt) { G.dt = dt; if (G.cur && !G.paused) G.cur.update(dt); }
-const render = () => { const c = G.cur; if (!c) return; const s = !!c.inSeat; if (s !== G.sat) { G.sat = s; document.body.classList.toggle('inseat', s); } if (s) G.cab.render(renderer, c.scene, c.cam, c.rear); else renderer.render(c.scene, c.cam); };
+const render = () => { const c = G.cur; if (!c) return; const s = !!c.inSeat; if (s !== G.sat) { G.sat = G.cab.on = s; document.body.classList.toggle('inseat', s); } if (s) G.cab.render(renderer, c.scene, c.cam, c.rear); else renderer.render(c.scene, c.cam); };
 let last = 0; function loop(t) {
   requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; if (raw > 0.5) return; const dt = Math.min(0.05, raw); step(dt); render();
   // drop resolution, then shadows, if the phone can't hold about 40 fps

@@ -45,9 +45,11 @@ Reverse into the bay while the blokes watch from their chairs and comment. Every
 
 ### The driver's seat
 
-Turn this on from the menu to hitch, drive and park from behind the wheel. There's no view from above and no guide lines, just the windscreen, two working mirrors and a reversing camera for hitching up. Faster drivers come up behind you, so check before you pull out.
+Turn this on from the menu to hitch, drive and park from behind the wheel. There's no view from above and no guide lines, just the windscreen, two working mirrors and a reversing camera for hitching up. Drag the view to turn your head, or tap Look back when you're reversing. Tap a mirror to make it bigger or put it away. Faster drivers come up behind you, so check before you pull out.
 
-![Behind the wheel, with Bertie in both mirrors and a road train coming past](docs/seat.jpg)
+| | |
+|---|---|
+| ![Behind the wheel, with Bertie in both mirrors and a road train coming](docs/seat.jpg) | ![Looking back over the tray at Bertie](docs/seat-back.jpg) |
 
 Win a stage this way and you keep its reward in any view:
 
