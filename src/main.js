@@ -27,14 +27,14 @@ class Menu {
   }
   enter() {
     const G = this.G; G.solo = false; G.trip = {}; mend(G.shark); mend(G.bertie); G.bertie.setCamp(0); G.shark.position.set(0, 0, -SHARK.ballZ - 0.6); G.shark.rotation.set(0, 0, 0); G.bertie.position.set(0, 0, -0.6); G.bertie.rotation.set(0, 0, 0); G.shark.brakeMat.emissiveIntensity = 0.7; this.scene.add(G.shark, G.bertie); A.musicVol(0.5); clearHud(); input.onKey = null;
-    const h = el('div', 'menu', `<h1><span>Bertie</span><span>Battles</span></h1>${stripes}<p>Roos don&#39;t indicate.</p>`, hud()); const go = (f, solo) => () => { A.audioInit(); A.S.tap(); G.solo = solo; G.trip = solo ? { pack: 0.75, scope: true } : {}; G.go(f); };
+    const h = el('div', 'menu', `<h1><span>Bertie</span><span>Battles</span></h1>${stripes}<p class="tag">Roos don&#39;t indicate.${G.king ? `<b class="title">${CROWN}Caravan Park King</b>` : ''}</p>`, hud()); const go = (f, solo) => () => { A.audioInit(); A.S.tap(); G.solo = solo; G.trip = solo ? { pack: 0.75, scope: true } : {}; G.go(f); };
     onTap(el('button', 'btn primary big', 'Start the trip', h), go('pack', false)); const row = el('div', 'row', '', h); onTap(el('button', 'btn', 'Just pack', row), go('pack', true)); onTap(el('button', 'btn', 'Just hitch', row), go('hitch', true)); onTap(el('button', 'btn', 'Just drive', row), () => { go('drive', false)(); G.trip = { pack: 0.75, scope: true }; }); onTap(el('button', 'btn', 'Just park', row), go('park', true)); const r2 = el('div', 'row', '', h); onTap(el('button', 'btn shedbtn', `The Shed <b>$${G.cash}</b>`, r2), () => { A.audioInit(); A.S.tap(); this.shed(); }); const seat = onTap(el('button', 'btn shedbtn seatbtn', '', r2), () => { A.audioInit(); A.S.tap(); if (G.seat) { G.setSeat(false); tag(); } else this.pitch(tag); }); const tag = () => { seat.innerHTML = `Driver's seat <b>${G.seat ? 'on' : 'off'}</b>`; seat.classList.toggle('on', G.seat); }; tag();
     const b = store.get('trip', 0); if (b) el('p', 'note', `Best trip: ${b}`, h); const snd = onTap(el('button', 'ic snd', '', hud()), () => { A.audioInit(); A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); lab(); }); const lab = () => { snd.textContent = A.isMuted() ? 'Sound off' : 'Sound on'; }; lab();
   }
   /** What the driver's seat is, and what it's worth. */
   pitch(done) {
-    const G = this.G, rows = ELITE.map(e => `<li class="${G.perk(e.id) ? 'got' : ''}"><b>${e.name}</b> ${G.perk(e.id) ? 'Earned. ' : e.how + '. '}<em>${e.does}</em></li>`).join('');
-    card(`${stripes}<h2>Driver's seat</h2><p>See it all from behind the wheel. No view from above and no guide lines, just the windscreen and your mirrors. Drag the view to turn your head. Tap a mirror to make it bigger or put it away. Win a stage this way and the reward is yours for good, in any view.</p><ul class="badges">${rows}</ul><p class="note">Win all three for gold wheels and 50% more money.</p>`, [['Hop in', () => { closeCard(); G.setSeat(true); done(); }, 1], ['Not today', () => closeCard()]]);
+    const G = this.G, rows = STAGES.map(e => `<li class="${G.won.includes(e.id) ? 'got' : ''}">${e.how}</li>`).join('');
+    card(`${stripes}<h2>Driver's seat</h2><p>See it all from behind the wheel. No view from above and no guide lines, just the windscreen and your mirrors. Drag the view to turn your head. Tap a mirror to make it bigger or put it away.</p><p>Do all three this way and you're crowned <b>Caravan Park King</b>.</p><ul class="badges">${rows}</ul>`, [['Hop in', () => { closeCard(); G.setSeat(true); done(); }, 1], ['Not today', () => closeCard()]]);
   }
   /** Upgrade shop. Tapping a row fits the part to the model as a preview; buying it keeps it. */
   shed(sel) {
@@ -44,7 +44,6 @@ class Menu {
       const own = G.own.includes(m.id), r = el('div', 'mod' + (m.id === sel ? ' sel' : ''), '', list); onTap(el('button', 'minfo', `<b>${m.name}</b><span>${m.does}</span>`, r), () => pick(m.id));
       const short = !own && G.cash < m.price, k = onTap(el('button', 'btn mbuy' + (own ? (G.has(m.id) ? ' fitted' : '') : short ? ' short' : ' primary'), own ? (G.has(m.id) ? 'Fitted' : 'Fit it') : '$' + m.price, r), () => { if (own) { G.toggle(m.id); A.S.ratchet(); } else if (G.buy(m.id)) { A.S.ratchet(); A.S.good(); flash(`${m.name} fitted`, 'good', 1200); } else flash(`$${m.price - G.cash} short. Go for a drive.`, 'bad', 1200); pick(m.id); }); k.setAttribute('aria-label', `${m.name}, ${k.textContent}`);
     }
-    if (G.legend) { const r = el('div', 'mod', '', list); el('div', 'minfo', '<b>Gold wheels</b><span>Elite only. All three stages won from the driver\'s seat.</span>', r); onTap(el('button', 'btn mbuy' + (G.plain ? '' : ' fitted'), G.plain ? 'Fit it' : 'Fitted', r), () => { G.plain = !G.plain; store.set('plain', G.plain); G.gild(); A.S.ratchet(); pick(sel); }); }
     onTap(el('button', 'btn sback', 'Back', h), () => { A.S.tap(); this.sel = null; G.fit(); this.exit(); this.enter(); });
     const own = this.sel && G.own.includes(sel); G.fit(this.sel && !own ? sel : null); G.bertie.setCamp(this.sel?.camp ? 1 : 0); this.inShed = true;
   }
@@ -59,30 +58,31 @@ class Menu {
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: DEBUG });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-/** Badges for winning a stage from the driver's seat. */
-const ELITE = [
-  { id: 'hitch', name: 'Court royalty', does: 'Neighbours stay patient twice as long.', how: 'Hitch up and leave the court, 60% neighbourly or better', miss: 'You need 60% neighbourly for the elite badge.' },
-  { id: 'drive', name: 'Road captain', does: 'Slow traffic pulls over to let you past.', how: 'Reach Kalbarri', miss: 'Reach Kalbarri for the elite badge.' },
-  { id: 'park', name: 'Site 15 legend', does: 'Parking mistakes cost half the dignity.', how: 'Back Bertie onto Site 15', miss: 'Get him in the bay yourself for the elite badge.' },
+/** Win all three from the driver's seat, in any order, to be crowned Caravan Park King. It's a title and nothing else. */
+const STAGES = [
+  { id: 'hitch', how: 'Hitch up and leave the court, 60% neighbourly or better', miss: 'You need 60% neighbourly for it to count.' },
+  { id: 'drive', how: 'Drive to Kalbarri', miss: 'Reach Kalbarri for it to count.' },
+  { id: 'park', how: 'Back Bertie onto Site 15', miss: 'Get him in the bay yourself for it to count.' },
 ];
+const CROWN = '<svg class="crown" viewBox="0 0 120 80" aria-hidden="true"><path d="M12 66 5 20l27 20L60 6l28 34 27-20-7 46z" fill="#f0b63c" stroke="#8a5a12" stroke-width="4" stroke-linejoin="round"/><path d="M12 66h96v10H12z" fill="#d9962a" stroke="#8a5a12" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="50" r="7" fill="#c33a2b"/><circle cx="33" cy="54" r="5" fill="#7ab52e"/><circle cx="87" cy="54" r="5" fill="#7ab52e"/></svg>';
 const G = { renderer, weak: 0, trip: {}, solo: false, scenes: {}, cur: null, dt: 0.016, auto: null, paused: false,
   // upgrades: cash earned from each stage, spent in the Shed
   cash: store.get('cash', 0), own: store.get('own', []), off: store.get('off', []),
   has(id) { return G.own.includes(id) && !G.off.includes(id); },
-  // driver's seat: win a stage using only the mirrors and it pays off for good
-  seat: store.get('seat', false), elite: store.get('elite', []), plain: store.get('plain', false), rode: false, get legend() { return G.elite.length === ELITE.length; },
+  // driver's seat: the stages won using only the mirrors
+  seat: store.get('seat', false), won: store.get('elite', []), rode: false, get king() { return STAGES.every(e => G.won.includes(e.id)); },
   panes(v) { if (v) store.set('panes', v); return v || store.get('panes', {}); },
   setSeat(v) { G.seat = v; store.set('seat', v); },
-  perk(k) { return G.elite.includes(k); },
-  gild() { const on = G.legend && !G.plain; for (const m of [G.shark, G.bertie]) for (const r of m.rims) { r.was ||= [r.color.getHex(), r.metalness, r.roughness]; r.color.set(on ? 0xd9a62e : r.was[0]); r.metalness = on ? 0.95 : r.was[1]; r.roughness = on ? 0.24 : r.was[2]; } },
   /** Call at the end of a stage. Returns a line for the results card. */
-  honour(k, won) { if (!G.rode) return ''; const E = ELITE.find(q => q.id === k); if (!won) return `<p class="elite no"><b>Driver's seat.</b> ${E.miss}</p>`; if (G.perk(k)) return `<p class="elite"><b>Mirrors only.</b> Still got it.</p>`; G.elite.push(k); store.set('elite', G.elite); G.gild(); setTimeout(A.S.good, 700); return `<p class="elite"><b>Elite: ${E.name}.</b> ${E.does}${G.legend ? ' <b>That\'s all three: gold wheels, and half as much again on everything you earn.</b>' : ''}</p>`; },
-  earn(n) { n = Math.round(n * (G.has('solar') ? 1.15 : 1) * (G.legend ? 1.5 : 1)); G.cash += n; store.set('cash', G.cash); return n; },
+  honour(k, won) { if (!G.rode) return ''; const E = STAGES.find(q => q.id === k), line = (t, no) => `<p class="elite${no ? ' no' : ''}"><b>Driver's seat.</b> ${t}</p>`; if (!won) return line(E.miss, 1); if (G.king) return line('The King\'s still got it.'); if (!G.won.includes(k)) { G.won.push(k); store.set('elite', G.won); } return line(G.king ? 'That\'s all three. Someone\'s gone to get the crown.' : `${G.won.length} of 3 done. Win all three to be crowned Caravan Park King.`); },
+  /** The coronation, once, before moving on from the third win. */
+  crown(then) { store.set('crowned', true); A.S.cheer(); setTimeout(A.S.good, 500); card(`<div class="king">${CROWN}<h2>Caravan Park King</h2></div><p>Hitched, driven and parked from behind the wheel, with nothing but mirrors. The blokes have put down their stubbies. One of them saluted.</p>`, [['Long live the King', () => { closeCard(); then && then(); }, 1]]); },
+  earn(n) { n = Math.round(n * (G.has('solar') ? 1.15 : 1)); G.cash += n; store.set('cash', G.cash); return n; },
   buy(id) { const m = MODS.find(q => q.id === id); if (G.own.includes(id) || G.cash < m.price) return false; G.cash -= m.price; G.own.push(id); store.set('cash', G.cash); store.set('own', G.own); G.fit(); return true; },
   toggle(id) { G.off = G.off.includes(id) ? G.off.filter(q => q !== id) : [...G.off, id]; store.set('off', G.off); G.fit(); },
   fit(extra) { G.setMods([...MODS.map(m => m.id).filter(G.has), ...(extra ? [extra] : [])]); },
   best(k, v) { const b = Math.max(v, store.get(k, 0)); store.set(k, b); return b; },
-  go(name) { G.cur && G.cur.exit(); $('#wipe').classList.add('on'); const f = () => { const C = { menu: Menu, pack: Pack, hitch: Hitch, drive: Drive, park: Park }[name]; G.cur = G.scenes[name] ||= new C(G); G.name = name; G.rode = G.seat; resize(); G.cur.enter(); requestAnimationFrame(() => $('#wipe').classList.remove('on')); }; G.cur = null; clearHud(); DEBUG ? f() : setTimeout(f, 260); },
+  go(name) { if (G.cur && G.king && !store.get('crowned', false)) return G.crown(() => G.go(name)); G.cur && G.cur.exit(); $('#wipe').classList.add('on'); const f = () => { const C = { menu: Menu, pack: Pack, hitch: Hitch, drive: Drive, park: Park }[name]; G.cur = G.scenes[name] ||= new C(G); G.name = name; G.rode = G.seat; resize(); G.cur.enter(); requestAnimationFrame(() => $('#wipe').classList.remove('on')); }; G.cur = null; clearHud(); DEBUG ? f() : setTimeout(f, 260); },
   pause() { if (G.paused || !G.cur || G.name === 'menu' || $('#modal').classList.contains('open')) return; G.paused = true; A.quiet(); card(`${stripes}<h2>Smoko</h2><p>Paused. Stretch the legs, check the straps.</p>`, [['Keep going', () => { closeCard(); G.paused = false; }, 1], ['Main menu', () => { closeCard(); G.paused = false; G.go('menu'); }], [A.isMuted() ? 'Sound on' : 'Sound off', e => { A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); e.target.textContent = A.isMuted() ? 'Sound on' : 'Sound off'; }]]); },
 };
 let dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, seen = 0;
@@ -97,7 +97,7 @@ let last = 0; function loop(t) {
 }
 async function boot() {
   await Promise.all(['64px "Spicy Rice"', '600 40px "Barlow Condensed"', '700 40px "Barlow Condensed"'].map(f => document.fonts.load(f, 'Bertie 1.5'))).catch(() => {});
-  $('#stage').append(renderer.domElement); A.setMuted(store.get('mute', false)); G.shark = makeShark(); G.bertie = makeBertie(); G.setMods = fitMods(G.shark, G.bertie); G.cab = new Cab(G); G.fit(); G.gild(); resize(); G.go('menu'); $('#boot').remove(); if (!DEBUG) requestAnimationFrame(loop);
+  $('#stage').append(renderer.domElement); A.setMuted(store.get('mute', false)); G.shark = makeShark(); G.bertie = makeBertie(); G.setMods = fitMods(G.shark, G.bertie); G.cab = new Cab(G); G.fit(); resize(); G.go('menu'); if (G.king && !store.get('crowned', false)) G.crown(() => G.go('menu')); $('#boot').remove(); if (!DEBUG) requestAnimationFrame(loop);
 }
 addEventListener('pointerdown', () => A.audioInit(), { once: true }); addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { G.pause(); A.suspend(); } else A.resume(); });

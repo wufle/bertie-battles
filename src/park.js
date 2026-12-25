@@ -57,7 +57,7 @@ export class Park {
   }
   get inSeat() { return this.G.rode && !this.end; }
   say(k, force) { if (!force && this.t - this.lastSay < 2.6) return; this.lastSay = this.t; const b = this.talker = pick(this.blokes); this.bub.innerHTML = `<b>${b.name}</b>${pick(SAY[k])}`; this.bub.classList.add('show'); this.bubT = 3.4; const mood = { hit: 'laugh', jack: 'laugh', shunt: 'facepalm', done: 'cheer', fail: 'facepalm', good: '', start: 'point', slow: '' }[k]; for (const q of this.blokes) if (q === b || k === 'hit' || k === 'done' || k === 'jack') q.mood = mood; this.moodT = k === 'done' ? 99 : 2.4; if (mood === 'laugh') A.S.laugh(); }
-  lose(n) { if (this.G.has('revcam')) n *= 0.67; if (this.G.perk('park')) n *= 0.5; this.dig = clamp(this.dig - n, 0, 100); vibrate(60); }
+  lose(n) { if (this.G.has('revcam')) n *= 0.67; this.dig = clamp(this.dig - n, 0, 100); vibrate(60); }
   boxes(r) { const f = (x, z, th, back, hl, hw) => ({ x: x - Math.sin(th) * back, z: z + Math.cos(th) * back, hx: hw, hz: hl, a: th }); const hx = r.x - Math.sin(r.th) * OH, hz = r.z + Math.cos(r.th) * OH; return [f(r.x, r.z, r.th, -AXR, 2.73, 0.97), f(hx, hz, r.tt, 1.28 + 2.45, 2.5, 1.06)]; }
   trailer() { return this.boxes(this.r)[1]; }
   inBay() { const t = this.trailer(); const a = Math.atan2(Math.sin(this.r.tt), Math.cos(this.r.tt)); return Math.abs(t.x - BAY.x) < 0.85 && Math.abs(t.z - BAY.z) < 1.35 && Math.abs(a) < 0.2 && Math.abs(this.v) < 0.35; }

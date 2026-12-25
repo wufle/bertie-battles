@@ -98,25 +98,25 @@ function redBluff() { const b = new Builder(); layers(b, 0, 0, 24, 30, -3, 26, 2
 
 /**
  * Where they go. km: real distance from Perth, roughly. d: metres right of the road (negative is the ocean side). r: cleared ground around it.
- * sea: stands in the water. yaw: which way the front turns. sign: gets a brown tourist sign first. say: the caption as you go past.
+ * sea: stands in the water. yaw: which way the front turns. sign: gets a brown tourist sign first. name: shown in the trip bar as you go past.
  */
 export const LANDMARKS = [
-  { km: 62, d: -34, r: 9, yaw: 0.75, make: neptune, name: 'King Neptune', sign: 'KING NEPTUNE\nTWO ROCKS', say: 'Two Rocks. Ten metres tall, and out of work since the marine park shut.' },
-  { km: 88, d: -46, r: 9, yaw: 0.8, make: guilderton, name: 'Guilderton Lighthouse', sign: 'LIGHTHOUSE\nGUILDERTON', say: 'Red brick, 30 metres, at the mouth of the Moore River.' },
-  { km: 122, d: 74, r: 46, yaw: -0.95, make: dunes, name: 'Lancelin dunes', sign: 'SAND DUNES\nLANCELIN', say: 'Hire a board. You\'ll be finding sand until Easter.' },
-  { km: 197, d: 24, r: 10, yaw: -0.75, make: crays, name: 'Cervantes', sign: 'CERVANTES\nCRAYFISH', say: 'Cray boats and pots. Lunch, if the budget allows.' },
-  { km: 239, d: -98, r: 0, yaw: 0, sea: 1, make: jetty, deck: 1, name: 'Jurien Bay Jetty', say: 'Good for squid, and for being pushed off.' },
-  { km: 267, d: -15, r: 7, yaw: 0.6, make: sealions, name: 'Green Head', sign: 'SEA LIONS\nGREEN HEAD', say: 'Australian sea lions. Professional nappers.' },
-  { km: 346, d: 32, r: 15, yaw: -0.8, make: mill, name: 'Dongara Flour Mill', sign: 'OLD FLOUR MILL\nDONGARA', say: 'The Royal Steam Roller Flour Mill, from the 1890s.' },
-  { km: 396, d: 34, r: 24, yaw: -0.8, make: greenough, name: 'Central Greenough', sign: 'HISTORIC VILLAGE\nGREENOUGH', say: 'Stone cottages and churches from the 1860s.' },
-  { km: 403, d: -17, r: 9, yaw: 0, make: leaner, name: 'The leaning trees', sign: 'LEANING TREES', say: 'River gums bent flat by the salt wind. Not a drinking problem.' },
-  { km: 427, d: 40, r: 22, yaw: -0.8, make: cathedral, name: 'St Francis Xavier Cathedral', say: 'Geraldton. Designed by priest and architect John Hawes.' },
-  { km: 432, d: -72, r: 0, yaw: 1.1, make: silos, pad: 26, name: 'Port of Geraldton', say: 'Grain silos. That\'s a lot of toast.' },
-  { km: 446, d: 46, r: 26, yaw: -0.7, make: sydney, name: 'HMAS Sydney II Memorial', sign: 'HMAS SYDNEY II\nMEMORIAL', say: '645 silver gulls, one for each of the crew lost in 1941.' },
-  { km: 474.5, d: 34, r: 17, yaw: -0.8, make: araCoeli, name: 'Our Lady in Ara Coeli', say: 'Northampton. Another John Hawes church, in striped sandstone.' },
-  ...[[473.6, -9.5], [476.4, 9.5], [475.8, -10.5], [479, 10], [490, 9.5], [491.5, -9.5]].map(([km, d], i) => ({ km, d, r: 2.5, yaw: d < 0 ? 1.9 + i * 0.2 : -1.9 - i * 0.2, make: () => sheep(i), ...(i === 1 ? { name: 'The painted sheep', say: 'Northampton has a flock of them. They don\'t move. The roos will.' } : {}) })),
-  { km: 516.5, d: 30, r: 26, yaw: -0.6, make: lynton, name: 'Lynton Convict Depot', sign: 'CONVICT DEPOT\nLYNTON', say: 'Ruins from the 1850s. No one was taking selfies at the lake then.' },
-  { km: 566, d: -104, r: 0, yaw: 0.9, sea: 1, make: naturalBridge, name: 'Natural Bridge', sign: 'NATURAL BRIDGE\nISLAND ROCK', say: 'The Kalbarri cliffs. The sea did this without a permit.' },
-  { km: 568.5, d: -98, r: 0, yaw: 0.4, sea: 1, make: islandRock, name: 'Island Rock', say: 'It used to be part of the cliff. Then it wanted space.' },
-  { km: 579, d: -118, r: 0, yaw: 0.6, sea: 1, make: redBluff, name: 'Red Bluff', sign: 'RED BLUFF\nLOOKOUT', say: 'Layered red sandstone. Nearly there.' },
+  { km: 62, d: -34, r: 9, yaw: 0.75, make: neptune, name: 'King Neptune', sign: 'KING NEPTUNE\nTWO ROCKS' },
+  { km: 88, d: -46, r: 9, yaw: 0.8, make: guilderton, name: 'Guilderton Lighthouse', sign: 'LIGHTHOUSE\nGUILDERTON' },
+  { km: 122, d: -74, r: 46, yaw: 0.95, make: dunes, name: 'Lancelin dunes', sign: 'SAND DUNES\nLANCELIN' },
+  { km: 197, d: -24, r: 10, yaw: 0.75, make: crays, name: 'Cervantes', sign: 'CERVANTES\nCRAYFISH' },
+  { km: 239, d: -98, r: 0, yaw: 0, sea: 1, make: jetty, deck: 1, name: 'Jurien Bay Jetty' },
+  { km: 267, d: -15, r: 7, yaw: 0.6, make: sealions, name: 'Green Head', sign: 'SEA LIONS\nGREEN HEAD' },
+  { km: 346, d: -32, r: 15, yaw: 0.8, make: mill, name: 'Dongara Flour Mill', sign: 'OLD FLOUR MILL\nDONGARA' },
+  { km: 396, d: 34, r: 24, yaw: -0.8, make: greenough, name: 'Central Greenough', sign: 'HISTORIC VILLAGE\nGREENOUGH' },
+  { km: 403, d: -17, r: 9, yaw: 0, make: leaner, name: 'The leaning trees', sign: 'LEANING TREES' },
+  { km: 427, d: -40, r: 22, yaw: 0.8, make: cathedral, name: 'St Francis Xavier Cathedral' },
+  { km: 432, d: -72, r: 0, yaw: 1.1, make: silos, pad: 26, name: 'Port of Geraldton' },
+  { km: 446, d: -46, r: 26, yaw: 0.7, make: sydney, name: 'HMAS Sydney II Memorial', sign: 'HMAS SYDNEY II\nMEMORIAL' },
+  { km: 474.5, d: -34, r: 17, yaw: 0.8, make: araCoeli, name: 'Our Lady in Ara Coeli' },
+  ...[[473.6, -9.5], [476.4, 9.5], [475.8, -10.5], [479, 10], [490, 9.5], [491.5, -9.5]].map(([km, d], i) => ({ km, d, r: 2.5, yaw: d < 0 ? 1.9 + i * 0.2 : -1.9 - i * 0.2, make: () => sheep(i), ...(i === 1 ? { name: 'The painted sheep' } : {}) })),
+  { km: 516.5, d: 30, r: 26, yaw: -0.6, make: lynton, name: 'Lynton Convict Depot', sign: 'CONVICT DEPOT\nLYNTON' },
+  { km: 566, d: -104, r: 0, yaw: 0.9, sea: 1, make: naturalBridge, name: 'Natural Bridge', sign: 'NATURAL BRIDGE\nISLAND ROCK' },
+  { km: 568.5, d: -98, r: 0, yaw: 0.4, sea: 1, make: islandRock, name: 'Island Rock' },
+  { km: 579, d: -118, r: 0, yaw: 0.6, sea: 1, make: redBluff, name: 'Red Bluff', sign: 'RED BLUFF\nLOOKOUT' },
 ];
