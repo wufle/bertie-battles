@@ -1,6 +1,7 @@
 // Speech: bubbles that never cover the car, the van or the controls, and the two in the back seat.
 import { THREE, clamp, pick } from './lib.js';
 import { SHARK } from './models/shark.js';
+import { SEATS } from './cabin.js';
 import * as A from './audio.js';
 import { el, hud, onTap, flash, vibrate } from './ui.js';
 
@@ -21,7 +22,7 @@ const hits = (r, B) => B.some(b => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && 
  */
 export function placeBubbles(G, cam, list, keep = []) {
   const W = innerWidth, H = innerHeight, S = placeBubbles; if (!list.some(q => q.on)) return;
-  if (!S.ui || S.n-- <= 0 || S.root !== hud().firstChild) { S.n = 8; S.root = hud().firstChild; S.ui = [...document.querySelectorAll('.steer svg,.pedal,.power,.topbar>*,.act,.spd,.settle,.radio.show,.dot,.park,.mirror,#flash.show')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
+  if (!S.ui || S.n-- <= 0 || S.root !== hud().firstChild) { S.n = 8; S.root = hud().firstChild; S.ui = [...document.querySelectorAll('.steer svg,.pedal,.power,.topbar>*,.act,.spd,.settle,.radio.show,.dot,.park,.mirror,.lookback,#flash.show')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
   const B = [...rigBoxes(G, cam), ...S.ui]; for (const p of keep) { v.copy(p).project(cam); if (v.z < 1) { const x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; B.push([x - 26, y - 26, x + 26, y + 26]); } }
   for (const { el: e, on, at } of list) {
     if (!on) { e._t = null; continue; } if (e._t !== e.textContent) { e._t = e.textContent; e._away = null; }
@@ -48,7 +49,7 @@ const GIRLS = [['Emily', 'em', face('#7a4a2a', '#f6c544', true)], ['Hannah', 'ha
 /** Emily and Hannah. While they're going the view shakes and the wheel tugs; the button settles them, for a while. */
 export class Kids {
   constructor(G, where, first = 9) { this.G = G; this.lines = [...YELL[where], ...YELL.any]; this.t = 0; this.next = first; this.on = 0; this.k = 0; this.said = []; this.el = el('div', 'bubble kid', '', hud()); this.haze = el('div', 'haze', '', hud()); this.btn = onTap(el('button', 'settle', 'Settle, you two!', hud()), () => this.settle()); this.at = new THREE.Vector3(); }
-  get bubble() { this.G.shark.localToWorld(this.at.set(0, 1.7, 0.5)); return { el: this.el, on: this.el.classList.contains('show'), at: this.at }; }
+  get bubble() { const s = this.G.sat && SEATS[this.who]; this.G.shark.localToWorld(s ? this.at.set(s[0], s[1] + 0.17, s[2]) : this.at.set(0, 1.7, 0.5)); return { el: this.el, on: this.el.classList.contains('show'), at: this.at }; }
   speak(first) { const i = this.who = first ? Math.floor(Math.random() * 2) : 1 - this.who, pool = first ? this.lines.filter(q => !this.said.includes(q)) : BACK, line = pick(pool.length ? pool : this.lines); if (first) this.said = [...this.said, line].slice(-6); const [name, cls, svg] = GIRLS[i]; this.el.className = `bubble kid ${cls}`; this.el.innerHTML = `${svg}<div><b>${name}</b>${line}</div>`; void this.el.offsetWidth; this.el.classList.add('show'); this.till = this.t + 1.9; this.again = this.t + 2.1; A.S.kid(i); }
   start() { this.on = 1; this.end = this.t + 7.5; this.btn.classList.add('show'); this.speak(true); vibrate(30); }
   settle() { if (!this.on) return; this.stop(18 + Math.random() * 10); flash(`<small>"${pick(HUSH)}"</small>`, 'walk', 1300); A.S.tap(); }

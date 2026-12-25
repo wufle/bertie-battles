@@ -45,11 +45,11 @@ Reverse into the bay while the blokes watch from their chairs and comment. Every
 
 ### The driver's seat
 
-Turn this on from the menu to hitch, drive and park from behind the wheel. There's no view from above and no guide lines, just the windscreen, two working mirrors and a reversing camera for hitching up. Drag the view to turn your head, or tap Look back when you're reversing. Tap a mirror to make it bigger or put it away. Faster drivers come up behind you, so check before you pull out.
+Turn this on from the menu to hitch, drive and park from behind the wheel. There's no view from above and no guide lines, just the windscreen, two working mirrors and a reversing camera for hitching up. Drag the view to turn your head, or tap Look back when you're reversing. Tap a mirror to make it bigger or put it away. The cabin is modelled on the real Shark 6, and Emily and Hannah are in the back. Tap them to settle them. Faster drivers come up behind you, so check before you pull out.
 
 | | |
 |---|---|
-| ![Behind the wheel, with Bertie in both mirrors and a road train coming](docs/seat.jpg) | ![Looking back over the tray at Bertie](docs/seat-back.jpg) |
+| ![Behind the wheel, with Bertie in both mirrors and a road train coming](docs/seat.jpg) | ![Looking back past Emily and Hannah at Bertie](docs/seat-back.jpg) |
 
 Win a stage this way and you keep its reward in any view:
 
@@ -90,6 +90,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 - `src/street.js`, `src/models/street.js`: the street in the hitching stage
 - `src/talk.js`: speech bubble placement, and Emily and Hannah in the back seat
 - `src/cab.js`: the driver's seat, its mirrors and the reversing camera
+- `src/cabin.js`: the Shark's interior, and Emily and Hannah
 - `src/crash.js`: dents, debris, smoke, skid marks and tumbling
 - `src/power.js`: hybrid battery and petrol, the gauges, and filling up at a servo
 - `src/world.js`: road, sky and scenery from Perth to Kalbarri
