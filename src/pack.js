@@ -45,17 +45,17 @@ export class Pack {
     const dom = G.renderer.domElement; dom.addEventListener('pointerdown', e => this.active && this.down(e)); dom.addEventListener('pointermove', e => this.active && this.move(e)); dom.addEventListener('pointerup', e => this.active && this.up(e)); dom.addEventListener('pointercancel', e => this.active && this.up(e));
   }
   enter() {
-    this.active = true; this.phase = 0; this.time = 85; this.t = 0; this.live = false; this.drag = null; this.done = {}; this.anim = { pop: 1, legs: 1, jockey: 1, step: 1 }; this.tray.visible = true; const G = this.G;
+    this.active = true; this.phase = 0; this.time = 110; this.snap = null; this.t = 0; this.live = false; this.drag = null; this.done = {}; this.anim = { pop: 1, legs: 1, jockey: 1, step: 1 }; this.tray.visible = true; const G = this.G;
     // lay everything out on the lawn
-    const lay = [['awning', -2.05, 1.05], ['rods', -0.05, 0.85], ['toolbox', 1.65, 0.95], ['snags', 2.75, 0.95], ['scope', -2.25, 1.75], ['swag', -0.95, 1.85], ['esky', 0.15, 1.6], ['barbie', 1.25, 1.85], ['chairs', 2.55, 1.6], ['slab', 0.1, 2.2], ['water', -1.75, 2.4], ['crocs', 2.2, 2.25]];
+    const lay = [['awning', -2.45, 0.42], ['rods', -0.55, 0.42], ['toolbox', 1.15, 0.42], ['chairs', 2.7, 0.42], ['swag', -2.85, 1.3], ['barbie', -1.75, 1.3], ['esky', -0.65, 1.02], ['slab', -0.65, 1.62], ['scope', 0.75, 1.02], ['water', 0.45, 1.62], ['crocs', 1.15, 1.62], ['snags', 1.95, 1.15]];
     for (const it of this.items) { const [, x, z] = lay.find(q => q[0] === it.id); it.home = [x, z]; it.at = null; it.rot = 0; it.rotY = 0; it.mesh.visible = true; it.mesh.position.set(x, 0, z); it.mesh.rotation.y = 0; it.p.set(x, 0, z); }
     G.shark.position.set(2.1 + 1.33 + 2.83, 0, -1.05); G.shark.rotation.set(0, -Math.PI / 2, 0); this.scene.add(G.shark); this.scene.remove(G.bertie);
     A.musicVol(0.32); this.ui(); this.frame(1);
-    card(`${stripes}<h2>Pack Bertie</h2><p>Drag the gear into the van. Tap an item to turn it. Keep the heavy stuff near the wheels and a touch forward, or the tail will wag the Shark.</p>`, [['Start packing', () => { closeCard(); this.live = true; A.S.good(); }, 1]]);
+    card(`${stripes}<h2>Pack Bertie</h2><p>Drag the gear into the van and it'll drop into the nearest gap. Tap an item to turn it. Keep the heavy stuff near the wheels and a touch forward, or the tail will wag the Shark.</p>`, [['Start packing', () => { closeCard(); this.live = true; A.S.good(); }, 1]]);
   }
   exit() { this.active = false; this.scene.remove(this.G.shark, this.G.bertie); clearHud(); }
   ui() {
-    clearHud(); const h = hud(), top = el('div', 'topbar', '', h); this.uTime = el('div', 'chip', '1:25', top);
+    clearHud(); const h = hud(), top = el('div', 'topbar', '', h); this.uTime = el('div', 'chip', '1:50', top);
     this.uBal = el('div', 'bal', '<span>Tail heavy</span><div class="track"><em></em><i></i></div><span>Nose heavy</span>', top); const r = el('div', 'tr', '', top); this.uCount = el('div', 'pts', `0/${ITEMS.length}`, r); onTap(el('button', 'ic', 'II', r), () => this.G.pause());
     this.uGo = onTap(el('button', 'btn primary corner', 'She\'ll be right', h), () => this.live && this.phase === 0 && this.walk()); input.onKey = null;
   }
@@ -64,19 +64,29 @@ export class Pack {
     this.sx = this.lx = e.clientX; this.sy = this.ly = e.clientY; if (this.phase === 1) { this.orb = true; return; } if (!this.live || this.phase || this.drag) return; const w = this.toWorld(e); let it = null;
     const h = this.ray.intersectObjects(this.items.map(i => i.mesh), true)[0]; if (h) it = this.items.find(i => i.id === h.object.userData.item);
     if (!it && w) { const fl = w.clone(), lw = this.toWorld(e, this.lawn).clone(); w.copy(fl); let best = 0.5; for (const q of this.items) { const gp = q.at ? this.world(q, q.at) : q.p, c = q.at ? fl : lw, [iw, id] = dims(q), d = Math.hypot(Math.max(0, Math.abs(gp.x - c.x) - iw * C / 2 + 0.1), Math.max(0, Math.abs(gp.z - c.z) - id * C / 2 + 0.1)); if (d < best) { best = d; it = q; } } } if (!it || !w) return;
-    this.drag = it; this.from = { at: it.at, rot: it.rot, p: it.p.clone() }; it.at = null; const c = this.from.at ? this.world(it, this.from.at) : it.p; this.off = [c.x - w.x, c.z - w.z]; it.p.copy(c); this.moved = 0; A.S.tap(); this.pid = e.pointerId; try { this.G.renderer.domElement.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+    this.drag = it; this.from = { at: it.at, rot: it.rot, p: it.p.clone() }; it.at = null; const c = this.from.at ? this.world(it, this.from.at) : it.p; const g = this.from.at ? w : this.toWorld(e, this.lawn); this.off = [c.x - g.x, c.z - g.z - 0.18]; this.from.p0 = c.clone(); this.snap = null; it.p.copy(c); this.moved = 0; A.S.tap(); this.pid = e.pointerId; try { this.G.renderer.domElement.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
   }
   move(e) {
     if (this.phase === 1) { if (this.orb) { this.az -= (e.clientX - this.lx) * 0.008; this.el = clamp(this.el + (e.clientY - this.ly) * 0.004, 0.06, 0.8); this.lx = e.clientX; this.ly = e.clientY; this.idle = 0; } return; }
     const it = this.drag; if (!it || e.pointerId !== this.pid) return; this.moved = Math.max(this.moved, Math.hypot(e.clientX - this.sx, e.clientY - this.sy)); const w = this.toWorld(e); if (!w) return; it.p.set(w.x + this.off[0], 0, w.z + this.off[1]); this.hover();
   }
-  hover() { const it = this.drag, [w, d] = dims(it), c = Math.round((it.p.x + NX * C / 2) / C - w / 2), r = Math.round((it.p.z + 1.05 + NZ * C / 2) / C - d / 2); this.over = c > -2 && r > -2 && c < NX + 1 && r < NZ + 1 ? [c, r] : null; this.ok = this.over && fits(this.items, it, c, r); const g = this.ghost; g.visible = !!this.over; if (this.over) { const p = this.world(it, this.over); g.position.set(p.x, FLOOR + 0.03, p.z + 1.05); g.scale.set(w * C - 0.03, 1, d * C - 0.03); g.material.color.set(this.ok ? 0x3ddc7a : 0xe0402c); } }
+  /** The closest gap that fits, turning the item if that's what it takes. Sticks to the last one so it doesn't flicker. */
+  nearest(it, p, reach, turn = true) {
+    const x = (p.x + NX * C / 2) / C, z = (p.z + 1.05 + NZ * C / 2) / C, rot0 = it.rot; let best = null, bd = reach;
+    for (const rot of it.w === it.d || !turn ? [rot0] : [rot0, rot0 ? 0 : 1]) { it.rot = rot; const [w, d] = dims(it); for (let c = 0; c <= NX - w; c++) for (let r = 0; r <= NZ - d; r++) { const held = this.snap && this.snap.rot === rot && this.snap.at[0] === c && this.snap.at[1] === r, l = Math.hypot(c + w / 2 - x, r + d / 2 - z) + (rot === rot0 ? 0 : 0.8) - (held ? 0.35 : 0); if (l < bd && fits(this.items, it, c, r)) { bd = l; best = { at: [c, r], rot }; } } }
+    it.rot = rot0; return best;
+  }
+  hover() {
+    const it = this.drag, p = it.p, old = this.snap; this.over = Math.abs(p.x) < NX * C / 2 + 0.45 && p.z < NZ * C / 2 - 1.05 + 0.3 && p.z > -NZ * C / 2 - 1.05 - 0.6; this.snap = this.over ? this.nearest(it, p, 2.8) : null;
+    const s = this.snap, g = this.ghost; g.visible = this.over; if (s && (!old || String(old.at) !== String(s.at) || old.rot !== s.rot)) vibrate(6); if (!this.over) return;
+    const rot0 = it.rot; if (s) it.rot = s.rot; const [w, d] = dims(it), q = s ? this.world(it, s.at) : new THREE.Vector3(clamp(p.x, (w - NX) * C / 2, (NX - w) * C / 2), 0, clamp(p.z, (d - NZ) * C / 2 - 1.05, (NZ - d) * C / 2 - 1.05)); it.rot = rot0; g.position.set(q.x, FLOOR + 0.03, q.z + 1.05); g.scale.set(w * C - 0.03, 1, d * C - 0.03); g.material.color.set(s ? 0x3ddc7a : 0xe0402c);
+  }
   world(it, [c, r]) { const [w, d] = dims(it); return new THREE.Vector3((c + w / 2) * C - NX * C / 2, FLOOR, (r + d / 2) * C - NZ * C / 2 - 1.05); }
   up(e) {
     this.orb = false; const it = this.drag; if (!it || (e.pointerId !== this.pid)) return; this.drag = null; this.ghost.visible = false;
-    if (this.moved < 9) { it.rot = it.rot ? 0 : 1; A.S.tap(); if (this.from.at) { const [c, r] = this.from.at, tries = [[0, 0], [-1, 0], [0, -1], [-2, 0], [0, -2], [-3, 0], [0, -3], [1, 0], [0, 1], [1, -1], [-1, 1]]; const t = tries.find(([a, b]) => fits(this.items, it, c + a, r + b)); if (t) it.at = [c + t[0], r + t[1]]; else { it.rot = this.from.rot; it.at = this.from.at; A.S.nope(); } } else it.p.copy(this.from.p); }
-    else if (this.over && this.ok) { it.at = this.over; A.S.place(); vibrate(18); } else if (this.over) { A.S.nope(); it.rot = this.from.rot; if (this.from.at) it.at = this.from.at; else it.p.set(it.home[0], 0, it.home[1]); } else it.p.set(clamp(it.p.x, -3, 3.2), 0, clamp(it.p.z, 0.6, 2.6));
-    this.over = null; this.refresh(); if (this.items.every(i => i.at)) { flash('Everything\'s in!', 'good', 1100); setTimeout(() => this.phase === 0 && this.live && this.walk(), 1100); }
+    if (this.moved < 14) { it.rot = it.rot ? 0 : 1; A.S.tap(); if (this.from.at) { const t = this.nearest(it, this.from.p0, 3.5, false); if (t) it.at = t.at; else { it.rot = this.from.rot; it.at = this.from.at; A.S.nope(); flash('No room to turn it there', 'small', 900); } } else it.p.copy(this.from.p); }
+    else if (this.snap) { it.at = this.snap.at; it.rot = this.snap.rot; A.S.place(); vibrate(18); } else if (this.over) { A.S.nope(); flash('No gap for that there', 'small', 900); if (this.from.at) it.at = this.from.at; else it.p.set(it.home[0], 0, it.home[1]); } else it.p.set(clamp(it.p.x, -3.2, 3.2), 0, clamp(it.p.z, 0.5, 1.9));
+    this.over = this.snap = null; this.refresh(); if (this.items.every(i => i.at)) { flash('Everything\'s in!', 'good', 1100); setTimeout(() => this.phase === 0 && this.live && this.walk(), 1100); }
   }
   refresh() { const b = balance(this.items), n = this.items.filter(i => i.at).length; this.uCount.textContent = `${n}/${ITEMS.length}`; this.uBal.querySelector('i').style.left = clamp(50 + (b.cg - 0.55) * 17, 3, 97) + '%'; this.uBal.className = 'bal' + (n && b.q > 0.75 ? ' ok' : ''); }
   walk() {
@@ -91,12 +101,12 @@ export class Pack {
     clearHud(); card(`${stripes}<h2>${Math.round(sc * 100)}% packed right</h2><div class="stats"><div><b>${n}/${ITEMS.length}</b>gear aboard</div><div><b>${Math.round(q * 100)}%</b>balance</div><div><b>${CHECKS.length - miss.length}/${CHECKS.length}</b>checks done</div></div><p><b>You earned $${paid}.</b> ${v}${left.length ? ` Left on the lawn: ${left.join(', ').toLowerCase()}.` : ''}${miss.length ? ` You forgot: ${miss.map(m => m[1].toLowerCase()).join(', ')}.` : ''}</p>`, [[G.solo ? 'Main menu' : 'Hitch up', () => { closeCard(); G.go(G.solo ? 'menu' : 'hitch'); }, 1], ['Pack again', () => { closeCard(); this.exit(); this.enter(); }]]);
   }
   frame(k) {
-    const a = this.cam.aspect; let p, l; if (this.phase === 0) { const s = clamp(1.95 / a, 0.9, 1.75); p = [0.15, 5.6 * s, 0.1 + 5.3 * s]; l = [0.15, 0, 0.1]; } else { const c = [-0.7, 1.15, -1.05], R = 8.6 * clamp(1.9 / a, 0.95, 1.6); p = [c[0] + Math.sin(this.az) * Math.cos(this.el) * R, c[1] + Math.sin(this.el) * R, c[2] + Math.cos(this.az) * Math.cos(this.el) * R]; l = c; }
+    const a = this.cam.aspect; let p, l; if (this.phase === 0) { const s = clamp(1.95 / a, 0.9, 1.75); p = [0.15, 6.7 * s, -0.31 + 3.3 * s]; l = [0.15, 0, -0.31]; } else { const c = [-0.7, 1.15, -1.05], R = 8.6 * clamp(1.9 / a, 0.95, 1.6); p = [c[0] + Math.sin(this.az) * Math.cos(this.el) * R, c[1] + Math.sin(this.el) * R, c[2] + Math.cos(this.az) * Math.cos(this.el) * R]; l = c; }
     this.pp ||= new THREE.Vector3(...p); this.ll ||= new THREE.Vector3(...l); if (k === 1) { this.pp.set(...p); this.ll.set(...l); } this.pp.lerp(new THREE.Vector3(...p), k); this.ll.lerp(new THREE.Vector3(...l), k); this.cam.position.copy(this.pp); this.cam.lookAt(this.ll);
   }
   update(dt) {
     this.t += dt; if (this.live && this.phase === 0) { const o = Math.ceil(this.time); this.time -= dt; const n = Math.ceil(this.time); if (n !== o) { this.uTime.textContent = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; if (n <= 10) { this.uTime.classList.add('hot'); A.S.beep(); } } if (this.time <= 0) { if (this.drag) { this.drag.at = this.from.at; this.drag = null; this.ghost.visible = false; } flash('Time! We\'re burning daylight', 'bad', 1500); this.walk(); } }
-    for (const it of this.items) { const t = this.drag === it ? new THREE.Vector3(it.p.x, FLOOR + 0.25, it.p.z) : it.at ? this.world(it, it.at) : it.p; it.mesh.position.lerp(t, Math.min(1, dt * 18)); it.mesh.rotation.y = lerp(it.mesh.rotation.y, it.rot ? Math.PI / 2 : 0, Math.min(1, dt * 14)); }
+    for (const it of this.items) { const s = this.drag === it && this.snap, rot = s ? s.rot : it.rot; if (s) { const r0 = it.rot; it.rot = s.rot; this.v4 = this.world(it, s.at); it.rot = r0; this.v4.y += 0.14; } const t = s ? this.v4 : this.drag === it ? new THREE.Vector3(it.p.x, FLOOR + 0.25, it.p.z) : it.at ? this.world(it, it.at) : it.p; it.mesh.position.lerp(t, Math.min(1, dt * 18)); it.mesh.rotation.y = lerp(it.mesh.rotation.y, rot ? Math.PI / 2 : 0, Math.min(1, dt * 14)); }
     if (this.phase >= 1) { this.idle += dt; if (this.idle > 1.2 && !this.orb && this.phase === 1) this.az += dt * 0.22; const B = this.G.bertie, a = this.anim; for (const k of ['pop', 'legs', 'jockey', 'step']) a[k] = k !== 'jockey' && (this.done[k] || this.phase === 2) ? Math.max(0, a[k] - dt * 1.3) : 1; B.setPop(a.pop); B.setLegs(a.legs); B.setJockey(a.jockey); B.setStep(a.step);
       if (this.phase === 1) { B.updateMatrixWorld(); const w = this.G.renderer.domElement.clientWidth, h = this.G.renderer.domElement.clientHeight, cp = this.cam.position; for (const q of this.dots) { const v = q.p.clone().applyMatrix4(B.matrixWorld); const side = q.p.x > 0.6 ? 1 : q.p.x < -0.6 ? -1 : 0; const front = side ? Math.sign(v.z + 1.05) * (cp.z + 1.05) > 0.5 : true; v.project(this.cam); q.d.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px,${(-v.y * 0.5 + 0.5) * h}px)`; q.d.classList.toggle('behind', !front || v.z > 1); } } }
     this.frame(Math.min(1, dt * 5)); this.sky.follow(new THREE.Vector3(0.5, 0, 0), this.cam);
