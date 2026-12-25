@@ -2,7 +2,7 @@
 
 A 3D Android driving game: a blue BYD Shark, a retro pop-top called Bertie, and 585 km of road to Kalbarri.
 
-Pack the van, dodge road trains and roos on the way up, then back onto Site 15 while the blokes watch. Each stage pays cash for upgrades in The Shed.
+Pack the van, hitch up and tow out of the court without upsetting the neighbours, dodge road trains and roos on the way up, then back onto Site 15 while the blokes watch. Each stage pays cash for upgrades in The Shed.
 
 ## Build
 
@@ -18,11 +18,12 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 
 ## Test
 
-`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `drive`, `park`, `shed`. Screenshots go to `/tmp`.
+`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `hitch`, `hitchbad`, `drive`, `park`, `shed`, `drivemods`. Screenshots go to `/tmp`.
 
 ## Layout
 
 - `src/models/`: the Shark, Bertie, upgrades and roadside props, all built in code
-- `src/pack.js`, `src/drive.js`, `src/park.js`: the three stages
+- `src/pack.js`, `src/hitch.js`, `src/drive.js`, `src/park.js`: the four stages
+- `src/street.js`, `src/models/street.js`: the street in the hitching stage
 - `src/world.js`: road, sky and scenery from Perth to Kalbarri
 - `android/`: the app wrapper

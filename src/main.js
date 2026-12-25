@@ -7,6 +7,7 @@ import { Sky } from './world.js';
 import { Drive } from './drive.js';
 import { Pack } from './pack.js';
 import { Park } from './park.js';
+import { Hitch } from './hitch.js';
 import * as A from './audio.js';
 import { $, el, hud, clearHud, onTap, flash, card, closeCard, stripes, input } from './ui.js';
 
@@ -23,7 +24,7 @@ class Menu {
   enter() {
     const G = this.G; G.solo = false; G.trip = {}; G.bertie.setCamp(0); G.shark.position.set(0, 0, -SHARK.ballZ - 0.6); G.shark.rotation.set(0, 0, 0); G.bertie.position.set(0, 0, -0.6); G.bertie.rotation.set(0, 0, 0); G.shark.brakeMat.emissiveIntensity = 0.7; this.scene.add(G.shark, G.bertie); A.musicVol(0.5); clearHud(); input.onKey = null;
     const h = el('div', 'menu', `<h1><span>Bertie</span><span>Battles</span></h1>${stripes}<p>Roos don&#39;t indicate.</p>`, hud()); const go = (f, solo) => () => { A.audioInit(); A.S.tap(); G.solo = solo; G.trip = solo ? { pack: 0.75, scope: true } : {}; G.go(f); };
-    onTap(el('button', 'btn primary big', 'Start the trip', h), go('pack', false)); const row = el('div', 'row', '', h); onTap(el('button', 'btn', 'Just pack', row), go('pack', true)); onTap(el('button', 'btn', 'Just drive', row), () => { go('drive', false)(); G.trip = { pack: 0.75, scope: true }; }); onTap(el('button', 'btn', 'Just park', row), go('park', true)); onTap(el('button', 'btn shedbtn', `The Shed <b>$${G.cash}</b>`, h), () => { A.audioInit(); A.S.tap(); this.shed(); });
+    onTap(el('button', 'btn primary big', 'Start the trip', h), go('pack', false)); const row = el('div', 'row', '', h); onTap(el('button', 'btn', 'Just pack', row), go('pack', true)); onTap(el('button', 'btn', 'Just hitch', row), go('hitch', true)); onTap(el('button', 'btn', 'Just drive', row), () => { go('drive', false)(); G.trip = { pack: 0.75, scope: true }; }); onTap(el('button', 'btn', 'Just park', row), go('park', true)); onTap(el('button', 'btn shedbtn', `The Shed <b>$${G.cash}</b>`, h), () => { A.audioInit(); A.S.tap(); this.shed(); });
     const b = store.get('trip', 0); if (b) el('p', 'note', `Best trip: ${b}`, h); const snd = onTap(el('button', 'ic snd', '', hud()), () => { A.audioInit(); A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); lab(); }); const lab = () => { snd.textContent = A.isMuted() ? 'Sound off' : 'Sound on'; }; lab();
   }
   /** Upgrade shop. Tapping a row fits the part to the model as a preview; buying it keeps it. */
@@ -57,7 +58,7 @@ const G = { renderer, weak: 0, trip: {}, solo: false, scenes: {}, cur: null, dt:
   toggle(id) { G.off = G.off.includes(id) ? G.off.filter(q => q !== id) : [...G.off, id]; store.set('off', G.off); G.fit(); },
   fit(extra) { G.setMods([...MODS.map(m => m.id).filter(G.has), ...(extra ? [extra] : [])]); },
   best(k, v) { const b = Math.max(v, store.get(k, 0)); store.set(k, b); return b; },
-  go(name) { G.cur && G.cur.exit(); $('#wipe').classList.add('on'); const f = () => { const C = { menu: Menu, pack: Pack, drive: Drive, park: Park }[name]; G.cur = G.scenes[name] ||= new C(G); G.name = name; resize(); G.cur.enter(); requestAnimationFrame(() => $('#wipe').classList.remove('on')); }; G.cur = null; clearHud(); DEBUG ? f() : setTimeout(f, 260); },
+  go(name) { G.cur && G.cur.exit(); $('#wipe').classList.add('on'); const f = () => { const C = { menu: Menu, pack: Pack, hitch: Hitch, drive: Drive, park: Park }[name]; G.cur = G.scenes[name] ||= new C(G); G.name = name; resize(); G.cur.enter(); requestAnimationFrame(() => $('#wipe').classList.remove('on')); }; G.cur = null; clearHud(); DEBUG ? f() : setTimeout(f, 260); },
   pause() { if (G.paused || !G.cur || G.name === 'menu' || $('#modal').classList.contains('open')) return; G.paused = true; A.quiet(); card(`${stripes}<h2>Smoko</h2><p>Paused. Stretch the legs, check the straps.</p>`, [['Keep going', () => { closeCard(); G.paused = false; }, 1], ['Main menu', () => { closeCard(); G.paused = false; G.go('menu'); }], [A.isMuted() ? 'Sound on' : 'Sound off', e => { A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); e.target.textContent = A.isMuted() ? 'Sound on' : 'Sound off'; }]]); },
 };
 let dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, seen = 0;

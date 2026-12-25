@@ -12,3 +12,5 @@ export function blokes() { const g = new THREE.Group(); [{ hoodie: true, seated:
 export function trucks() { const g = new THREE.Group(); const a = P.makeRoadTrain(); a.rotation.y = Math.PI - .5; g.add(a); [P.makeCar('wagon', 0xd9d4c6), P.makeCar('sedan', 0x9c2f2a), P.makeCar('ute', 0xf0f0ee), P.makeModernVan()].forEach((m, i) => { m.position.set(-14 + i * 4, 0, 14); m.rotation.y = Math.PI - .6; g.add(m); }); return g; }
 export function plants() { const g = new THREE.Group(); Object.values(P.bush).forEach((f, i) => { const m = new THREE.Mesh(f(), P.vgloss && new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 })); m.position.set((i % 7) * 4 - 12, 0, -Math.floor(i / 7) * 6); if (i === 10) m.scale.setScalar(.12); g.add(m); }); return g; }
 export function stuff() { const g = new THREE.Group(); Object.keys(P.packables).forEach((k, i) => { const m = P.makePackable(k); m.position.set((i % 6) * 1.5 - 3.7, 0, Math.floor(i / 6) * 1.2); g.add(m); }); return g; }
+import { buildStreet } from './street.js';
+export function street() { const g = new THREE.Group(); buildStreet(g); return g; }

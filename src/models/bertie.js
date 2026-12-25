@@ -1,4 +1,4 @@
-// Bertie 1.5: retro pop-top, measured off a photo of the real van.
+// Bertie 1.5: retro pop-top, measured off Russell's photo.
 // Local space: metres, origin at the tow coupling, forward -Z, right (driver's side) +X.
 import { THREE, Builder, grid, rbox, box, cyl, sph, tube, extrude, roundPoly, rectPts, lerp, clamp, std, tex, canvas, rr, M, shape, xf, outward } from '../lib.js';
 import { wheelGeo } from './shark.js';
@@ -39,14 +39,25 @@ function sideTexture(door) {
     bands(c, w, h); ribs(c, w, h, 0.62); grime(c, w, h, door ? 11 : 7);
     c.fillStyle = C.ink; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     // On the kerb side the texture runs front-to-rear, so the name still sits up at the nose.
-    c.save(); c.translate((door ? 0.103 : 0.897) * w, 0.462 * h); c.font = `${h * 0.105}px "Spicy Rice"`; const k = 0.112 * w / c.measureText('Bertie 1.5').width; c.scale(k, 1); c.fillText('Bertie 1.5', 0, 0); c.restore();
+    const name = door ? 'Bertie' : 'Bertie 1.5'; c.save(); c.translate((door ? 0.476 : 0.897) * w, (door ? 0.46 : 0.462) * h); c.font = `${h * 0.105}px "Spicy Rice"`; const k = (door ? 0.086 : 0.112) * w / c.measureText(name).width; c.scale(k, 1); c.fillText(name, 0, 0); c.restore();
+    if (door) { // sunburst rising off the yellow band, then the little beach scene by the door
+      c.save(); c.translate(0.768 * w, BAND.yellow * h); c.fillStyle = '#edc531'; c.beginPath(); c.arc(0, 0, 0.115 * h, Math.PI, 0); c.fill(); for (let i = 0; i < 13; i++) { c.save(); c.rotate((i - 6) * 0.232); const L0 = (i % 2 ? 0.27 : 0.32) * h; c.beginPath(); c.moveTo(-0.011 * h, -0.14 * h); c.lineTo(0.011 * h, -0.14 * h); c.lineTo(0.019 * h, -L0); c.lineTo(-0.019 * h, -L0); c.fill(); c.restore(); } c.restore(); decals(c, 0.082 * w, 0.47 * h, h * 0.085); }
     c.strokeStyle = 'rgba(70,80,20,.35)'; c.lineWidth = 3;
     if (!door) { rr(c, 0.66 * w, 0.70 * h, 0.11 * w, 0.13 * h, 8); c.stroke(); rr(c, 0.17 * w, 0.75 * h, 0.08 * w, 0.1 * h, 8); c.stroke(); }
   });
 }
+/** Caravan, setting sun and beach umbrella, as on the real van. */
+function decals(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = c.strokeStyle = C.ink; c.lineWidth = 0.05; rr(c, 0, -0.72, 1.15, 0.58, 0.2); c.fill(); c.fillStyle = '#fbf9f3'; c.fillRect(0.14, -0.58, 0.28, 0.2); c.fillRect(0.72, -0.58, 0.28, 0.2); c.fillStyle = C.ink; c.beginPath(); c.arc(0.55, -0.12, 0.12, 0, 7); c.fill(); c.fillRect(-0.25, -0.2, 0.3, 0.05);
+  c.beginPath(); c.arc(1.95, -0.05, 0.3, Math.PI, 0); c.fill(); for (let i = 0; i < 7; i++) { const a = Math.PI + i * Math.PI / 6; c.beginPath(); c.moveTo(1.95 + Math.cos(a) * 0.38, -0.05 + Math.sin(a) * 0.38); c.lineTo(1.95 + Math.cos(a) * 0.52, -0.05 + Math.sin(a) * 0.52); c.stroke(); } c.beginPath(); c.arc(3.0, -0.42, 0.36, Math.PI, 0); c.fill(); c.beginPath(); c.moveTo(3, -0.5); c.lineTo(3.08, 0); c.stroke(); c.restore();
+}
 function endTexture(front) {
   return tex(1024, 1024, (c, w, h) => {
-    bands(c, w, h); ribs(c, w, h, 0.62); grime(c, w, h, front ? 23 : 31);
+    bands(c, w, h); ribs(c, w, h, 0.62);
+    if (front) { // alloy checker plate across the bottom, name badge across the top
+      const y0 = 0.66 * h; c.fillStyle = '#aeb2b4'; c.fillRect(0, y0, w, h - y0); for (let j = 0; j < 22; j++) for (let i = 0; i < 44; i++) { c.save(); c.translate((i + 0.5) * w / 44, y0 + (j + 0.5) * (h - y0) / 22); c.rotate((i + j) % 2 ? 0.7 : -0.7); c.fillStyle = '#d9dcdd'; c.fillRect(-9, -2.6, 18, 5.2); c.fillStyle = 'rgba(40,45,50,.45)'; c.fillRect(-9, 2.6, 18, 2); c.restore(); }
+      c.save(); c.translate(w / 2, 0.088 * h); c.transform(1.5, 0, -0.22, 1, 0, 0); c.fillStyle = '#2a4152'; c.font = '700 66px "Barlow Condensed"'; c.textAlign = 'center'; c.fillText('VISCOUNT', 0, 0); c.restore(); }
+    grime(c, w, h, front ? 23 : 31);
     if (!front) { c.fillStyle = C.ink; c.textAlign = 'center';
       c.save(); c.translate(w / 2, 0.772 * h); c.font = `${h * 0.125}px "Spicy Rice"`; c.scale(1.2, 1); c.fillText('Bertie 1.5', 0, 0); c.restore();
       c.font = `italic 600 ${h * 0.04}px "Barlow Condensed"`; c.fillText('KALBARRI OR BUST', w / 2, 0.828 * h);
@@ -108,7 +119,9 @@ export function makeBertie() {
   };
   const pane = (w, h, r, p) => b.add(new THREE.PlaneGeometry(w, h), curtain, { r, p });
   win(0.155, 0.045, 0.435, 0.625, 1); win(0.525, 0.125, 0.835, 0.465, 1);
-  win(0.155, 0.045, 0.435, 0.625, -1); win(0.735, 0.125, 0.86, 0.40, -1);
+  // the door side has vents instead of windows
+  const vent = (u, v, w, h) => { b.add(rbox(0.018, h, w, 0.006), M.white, { p: [-X - 0.006, yOf(v), zOf(u)] }); for (let i = 0; i < 5; i++) for (const e of [-1, 1]) b.add(box(0.012, h * 0.07, w * 0.42), std(0xbdb9ae, 0.7), { p: [-X - 0.012, yOf(v) + (i - 2) * h * 0.17, zOf(u) + e * w * 0.235] }); };
+  vent(0.645, 0.16, 0.38, 0.20); vent(0.47, 0.055, 0.34, 0.10);
   // nose and tail windows follow the lean of the panel
   const endWin = (uA, vA, uB, vB, w, sgn) => { const A = [zOf(uA), yOf(vA)], B = [zOf(uB), yOf(vB)], h = Math.hypot(A[0] - B[0], A[1] - B[1]), tilt = Math.atan2(B[0] - A[0], B[1] - A[1]);
     const cz = (A[0] + B[0]) / 2, cy = (A[1] + B[1]) / 2;
@@ -116,13 +129,18 @@ export function makeBertie() {
     b.add(t(extrude(roundPoly(rectPts(-w / 2, -h / 2, w / 2, h / 2), 0.08), 0.022, { bevel: 0.008, holes: [roundPoly(rectPts(-w / 2 + 0.05, -h / 2 + 0.05, w / 2 - 0.05, h / 2 - 0.05), 0.055)] }), 0), trim);
     b.add(t(new THREE.PlaneGeometry(w - 0.08, h - 0.08), 0.008), curtain); b.add(t(box(0.03, h - 0.07, 0.02), 0.016), trim); };
   const edge = (v, front) => front ? 0.945 + (1 - 0.945) * v / 0.60 : 0.028 * (1 - v / 0.55);
-  endWin(edge(0.45, 1), 0.45, edge(0.1, 1), 0.1, 1.5, -1); endWin(edge(0.44, 0), 0.44, edge(0.08, 0), 0.08, 1.34, 1);
+  { // striped cover over the front window, hinged at the top
+    const A = [zOf(edge(0.475, 1)), yOf(0.475)], B = [zOf(edge(0.115, 1)), yOf(0.115)], hh = Math.hypot(A[0] - B[0], A[1] - B[1]), tilt = Math.atan2(B[0] - A[0], B[1] - A[1]), cw = 1.86;
+    const art = new THREE.MeshStandardMaterial({ roughness: 0.45, map: tex(1024, 340, (c, w, h) => { c.fillStyle = C.white; c.fillRect(0, 0, w, h); for (const [y, k, col] of [[0.22, 0.17, C.yellow], [0.39, 0.12, C.orange], [0.51, 0.15, '#8d9b3f'], [0.80, 0.05, '#e3e0d6']]) { c.fillStyle = col; c.fillRect(0, y * h, w, k * h); } decals(c, 0.05 * w, 0.40 * h, h * 0.13); decals(c, 0.80 * w, 0.40 * h, h * 0.13); grime(c, w, h, 5); }) });
+    const t = (g, o) => xf(xf(xf(g, { r: [0, Math.PI, 0] }), { p: [0, 0, -o] }), { r: [tilt, 0, 0], p: [0, (A[1] + B[1]) / 2, (A[0] + B[0]) / 2] });
+    b.add(t(rbox(cw + 0.05, hh + 0.05, 0.05, 0.02), 0.02), trim).add(t(new THREE.PlaneGeometry(cw, hh), 0.0465), art).add(t(rbox(cw + 0.05, 0.035, 0.05, 0.01), 0.045).translate(0, -hh / 2 * Math.cos(tilt) - 0.01, -hh / 2 * Math.sin(tilt)), M.galv); } endWin(edge(0.44, 0), 0.44, edge(0.08, 0), 0.08, 1.34, 1);
 
   // ---- door on the kerb side
-  { const u0 = 0.575, u1 = 0.705, v0 = 0.03, v1 = 0.965, w = (u1 - u0) * L, h = (v1 - v0) * H, cz = zOf((u0 + u1) / 2), cy = yOf((v0 + v1) / 2), rot = [0, -Math.PI / 2, 0];
-    b.add(extrude(roundPoly(rectPts(-w / 2, -h / 2, w / 2, h / 2), 0.05), 0.014, { bevel: 0.006, holes: [roundPoly(rectPts(-w / 2 + 0.025, -h / 2 + 0.025, w / 2 - 0.025, h / 2 - 0.025), 0.035)] }), trim, { r: rot, p: [-X, cy, cz] });
-    b.add(extrude(roundPoly(rectPts(-w * 0.3, 0.12, w * 0.3, h * 0.40), 0.04), 0.012, { bevel: 0.006 }), trim, { r: rot, p: [-X, cy, cz] });
-    pane(w * 0.52, h * 0.26, rot, [-X - 0.021, cy + 0.06 + h * 0.2, cz]);
+  { const u0 = 0.705, u1 = 0.833, v0 = 0.035, v1 = 1.055, w = (u1 - u0) * L, h = (v1 - v0) * H, cz = zOf((u0 + u1) / 2), cy = yOf((v0 + v1) / 2), rot = [0, -Math.PI / 2, 0];
+    const br = std(0x2f211c, 0.5, 0.15); b.add(extrude(roundPoly(rectPts(-w / 2, -h / 2, w / 2, h / 2), [0.03, 0.03, 0.2, 0.2], 8), 0.03, { bevel: 0.01, holes: [roundPoly(rectPts(-w / 2 + 0.06, -h / 2 + 0.06, w / 2 - 0.06, h / 2 - 0.06), [0.02, 0.02, 0.15, 0.15], 8)] }), br, { r: rot, p: [-X, cy, cz] });
+    b.add(box(0.012, 0.16, w - 0.1), std(0xa9bd45, 0.5), { p: [-X - 0.002, cy - h / 2 + 0.10, cz] }).add(box(0.02, 0.035, w - 0.1), br, { p: [-X - 0.012, cy + 0.04, cz] });
+    b.add(extrude(roundPoly(rectPts(-w * 0.36, 0.09, w * 0.36, h * 0.445), [0.03, 0.03, 0.11, 0.11], 6), 0.012, { bevel: 0.006 }), br, { r: rot, p: [-X, cy, cz] });
+    b.add(new THREE.PlaneGeometry(w * 0.6, h * 0.29), std(0x30223c, 0.12, 0.3), { r: rot, p: [-X - 0.021, cy + 0.075 + h * 0.19, cz] });
     b.add(rbox(0.035, 0.12, 0.05, 0.012), M.chrome, { p: [-X - 0.02, cy - 0.05, cz + w * 0.38] });
     for (const k of [-0.35, 0, 0.35]) b.add(rbox(0.02, 0.09, 0.03, 0.006), M.galv, { p: [-X - 0.012, cy + k * h, cz - w * 0.48] }); }
 
@@ -134,7 +152,10 @@ export function makeBertie() {
     b.both(rbox(0.04, 0.055, 0.058, 0.014), M.amber, { p: [X + 0.026, yOf(0.605), zOf(u) - 0.03] }).both(rbox(0.04, 0.055, 0.058, 0.014), M.tail, { p: [X + 0.026, yOf(0.605), zOf(u) + 0.03] }); }
   b.add(rbox(0.05, 0.12, 0.11, 0.02), M.white, { p: [X + 0.015, yOf(0.09), zOf(0.525)] });
   // awning rail along the kerb side
-  b.add(rbox(0.07, 0.08, L * 0.78, 0.03, 3), M.white, { p: [-X - 0.04, yOf(-0.012), zOf(0.49)] });
+  b.add(rbox(0.05, 0.05, L * 0.9, 0.02), M.galv, { p: [-X - 0.015, yOf(0.004), zOf(0.49)] });
+  { const bag = std(0x1b1d22, 0.9), zc = zOf(0.30), len = L * 0.56; b.add(rbox(0.25, 0.19, len, 0.06, 3), bag, { p: [-X - 0.13, yOf(-0.005), zc] }).add(box(0.012, 0.012, len * 0.97), std(0x8d9096, 0.6), { p: [-X - 0.258, yOf(-0.025), zc] });
+    const tag = new THREE.MeshStandardMaterial({ roughness: 0.8, map: tex(256, 80, (c, w, h) => { c.fillStyle = '#1b1d22'; c.fillRect(0, 0, w, h); c.strokeStyle = c.fillStyle = '#e9e9ea'; c.lineWidth = 4; c.strokeRect(6, 6, w - 12, h - 12); c.font = 'italic 700 54px "Barlow Condensed"'; c.textAlign = 'center'; c.fillText('KINGS', w / 2, 59); }) }); b.add(new THREE.PlaneGeometry(0.25, 0.08), tag, { r: [0, -Math.PI / 2, 0], p: [-X - 0.262, yOf(0.012), zc - len / 2 + 0.24] });
+    for (const u of [0.075, 0.895]) b.add(rbox(0.035, 1.42, 0.035, 0.008), M.galv, { p: [-X - 0.03, 1.38, zOf(u)] }); }
 
   // ---- tail: lamps, bumper, plate, spare wheel
   const zr = zOf(0) + 0.0;
@@ -151,12 +172,10 @@ export function makeBertie() {
   b.add(tube([[0, 0.51, 0.1], [0, 0.60, 0.2], [0, 0.62, 0.33]], 0.013, 10, 6), M.white).add(sph(0.022, 8, 6), M.black, { p: [0, 0.62, 0.34] });
   b.add(tube([[0.09, 0.5, 0.35], [0.09, 0.64, 0.30], [0.09, 0.80, 0.24]], 0.013, 8, 6), M.black).add(cyl(0.02, 0.02, 0.1, 8), M.red, { p: [0.09, 0.83, 0.225], r: [-0.3, 0, 0] });
   for (const e of [-1, 1]) for (let i = 0; i < 7; i++) b.add(new THREE.TorusGeometry(0.018, 0.005, 5, 8), M.galv, { r: [0, i % 2 ? 1.57 : 0, 0], p: [e * (0.06 + i * 0.004), 0.42 - Math.sin(i / 6 * 3.14) * 0.075, 0.30 - i * 0.045] });
-  // galvanised stone guard, gas bottles, sullage pipe under the nose
-  b.both(extrude([[0, 0], [0.42, 0], [0.42, 0.40], [0.30, 0.40]], 0.012), M.galv, { r: [0, -Math.PI / 2, 0], p: [0.46, 0.50, NOSE - 0.06] });
-  b.add(rbox(0.96, 0.03, 0.36, 0.01), M.galv, { p: [0, 0.50, NOSE - 0.18] });
-  for (const e of [-0.19, 0.19]) { b.add(cyl(0.15, 0.15, 0.34, 20), M.white, { p: [e, 0.70, NOSE - 0.2] }).add(sph(0.15, 20, 10), M.white, { p: [e, 0.87, NOSE - 0.2], s: [1, 0.45, 1] }).add(cyl(0.085, 0.085, 0.10, 14, true), M.white, { p: [e, 0.97, NOSE - 0.2] }).add(cyl(0.02, 0.02, 0.08, 8), M.chrome, { p: [e, 0.96, NOSE - 0.2] }); }
-  b.add(tube([[-0.19, 0.99, NOSE - 0.2], [0, 1.03, NOSE - 0.12], [0.19, 0.99, NOSE - 0.2]], 0.01, 14, 5), M.red);
-  b.add(cyl(0.095, 0.095, W * 0.93, 20), M.cream, { r: [0, 0, Math.PI / 2], p: [0, 0.545, zOf(0.965)] });
+  // alloy toolbox on the drawbar; the gas bottle rides on the back bumper
+  { const al = std(0x9da2a5, 0.45, 0.55); b.add(rbox(1.12, 0.36, 0.42, 0.015), al, { p: [0, 0.70, NOSE - 0.12] }).add(rbox(1.16, 0.035, 0.46, 0.01), al, { p: [0, 0.89, NOSE - 0.12] }); for (const e of [-0.36, 0.36]) b.add(rbox(0.06, 0.09, 0.02, 0.006), M.black, { p: [e, 0.83, NOSE - 0.34] }); b.add(rbox(0.96, 0.03, 0.36, 0.01), M.galv, { p: [0, 0.50, NOSE - 0.12] }); }
+  { const x = -0.62, z = zr + 0.02; b.add(cyl(0.15, 0.15, 0.24, 20), M.white, { p: [x, 0.66, z + 0.13] }).add(sph(0.15, 20, 10), M.white, { p: [x, 0.78, z + 0.13], s: [1, 0.5, 1] }).add(sph(0.15, 20, 10), M.white, { p: [x, 0.54, z + 0.13], s: [1, 0.4, 1] }).add(cyl(0.085, 0.085, 0.10, 14, true), M.white, { p: [x, 0.88, z + 0.13] }).add(cyl(0.02, 0.02, 0.08, 8), M.chrome, { p: [x, 0.87, z + 0.13] }).add(new THREE.TorusGeometry(0.17, 0.012, 6, 20), M.galv, { r: [1.571, 0, 0], p: [x, 0.62, z + 0.13] }).add(box(0.05, 0.05, 0.3), M.galv, { p: [x, 0.47, z] }); }
+  b.add(cyl(0.095, 0.095, W * 0.93, 20), M.white, { r: [0, 0, Math.PI / 2], p: [0, 0.545, zOf(0.965)] });
   b.add(cyl(0.03, 0.03, W * 0.8, 8), M.black, { r: [0, 0, Math.PI / 2], p: [0, R, zOf(AXLE)] });
   for (const e of [1, -1]) { b.add(outward(grid(16, 2, (i, j) => { const a = Math.PI * i / 15; return [e * (j ? X : X - 0.36), yOf(1) + 0.01 + Math.sin(a) * 0.21, zOf(AXLE) + Math.cos(a) * 0.43]; }), 0, [0, -1, 0]), M.dark);
     b.add(tube(Array.from({ length: 15 }, (_, i) => { const a = Math.PI * i / 14; return [e * (X + 0.008), yOf(1) + 0.01 + Math.sin(a) * 0.215, zOf(AXLE) + Math.cos(a) * 0.435]; }), 0.018, 30, 6), trim);
@@ -194,12 +213,12 @@ export function makeBertie() {
   jk.add(q.build()); van.add(jk);
   van.setJockey = t => { jk.position.y = 0.47 + (1 - t) * 0.16; jk.rotation.z = (1 - t) * 1.45; };
   // ---- fold-out step
-  const step = new THREE.Group(); step.position.set(-X + 0.12, 0.42, zOf(0.64)); const sb = new Builder();
+  const step = new THREE.Group(); step.position.set(-X + 0.12, 0.42, zOf(0.769)); const sb = new Builder();
   sb.add(rbox(0.3, 0.025, 0.5, 0.01), M.galv, { p: [-0.25, -0.12, 0] }).add(rbox(0.26, 0.006, 0.44, 0.002), M.black, { p: [-0.25, -0.105, 0] }).add(box(0.2, 0.02, 0.03), M.galv, { p: [-0.05, -0.06, 0.2], r: [0, 0, 0.6] }).add(box(0.2, 0.02, 0.03), M.galv, { p: [-0.05, -0.06, -0.2], r: [0, 0, 0.6] });
   step.add(sb.build()); van.add(step); van.setStep = t => { step.position.x = -X + lerp(0.42, 0.12, t); };
 
   // ---- wheels
-  const wb = new Builder(), cream = std(0xe6dcc0, 0.5, 0.15); wheelGeo(wb, { r: R, w: 0.21, rim: 0.205, style: 'steel', road: true, matRim: cream, matFace: cream }, [0, 0, 0]);
+  const wb = new Builder(), cream = std(0xc4c4c0, 0.4, 0.5); wheelGeo(wb, { r: R, w: 0.21, rim: 0.205, style: 'steel', road: true, matRim: cream, matFace: cream }, [0, 0, 0]);
   const proto = wb.build(); van.wheels = [];
   for (const e of [1, -1]) { const p = new THREE.Group(), w = proto.clone(); p.position.set(e * (X - 0.15), R, zOf(AXLE)); if (e < 0) p.scale.x = -1; p.add(w); van.add(p); van.wheels.push(w); }
   van.roll = d => { for (const w of van.wheels) w.rotation.x -= d / R; };
