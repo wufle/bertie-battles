@@ -177,10 +177,21 @@ export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', ha
     if (e > 0 && drink) a.add(cyl(0.036, 0.036, 0.10, 12), c(0x1f7a4a), { p: [-0.02, -0.215, -0.335] }).add(cyl(0.03, 0.033, 0.045, 12), c(0xd9b13b, true), { p: [-0.02, -0.145, -0.335] });
     G.add(mesh(a)); g.add(G); return G; });
   g.arms = arms;
-  g.pose = (mode, t) => { const [L, R] = arms; const s = Math.sin(t * 9); if (yell) yell.visible = mode === 'panic' || mode === 'point';
+  g.pose = (mode, t) => { const [L, R] = arms; const s = Math.sin(t * 9); if (yell) yell.visible = mode === 'panic' || mode === 'point' || (mode === 'signal' && Math.sin(t * 8) > -0.3);
     if (mode === 'panic' || mode === 'admire' || mode === 'clap') { // screaming with both arms going; hands clasped; polite applause
       if (mode === 'panic') { L.rotation.set(2.1 + Math.sin(t * 13) * 0.4, 0, -0.35); R.rotation.set(2.1 - Math.sin(t * 13) * 0.4, 0, 0.35); H.rotation.set(0.16, 0, Math.sin(t * 17) * 0.09); }
       else { const k = mode === 'clap' ? 0.42 + Math.abs(Math.sin(t * 10)) * 0.24 : 0.62; L.rotation.set(0.4, -k, 0); R.rotation.set(0.4, k, 0); H.rotation.set(0.02, 0, Math.sin(t * 1.3) * 0.14); } return; }
+    if (mode === 'signal') { // directions nobody could follow: a new move every half second or so, and the arms never agree
+      const n = Math.floor(t / 0.62 + Math.sin(t * 0.7) * 0.6), k = Math.abs(Math.sin(n * 12.9898) * 43758.5) % 1, f = Math.sin(t * 12), w = t * 9, M = [
+        [[1.5, 0, -1.35], [2.9, 0, 0.2 + f * 0.3]], // that way! no, up!
+        [[0.2, 0, -1.5], [1.45 + f * 0.35, 0, 1.45]], // both ways at once
+        [[1.6 + Math.sin(w), 0, -0.5 + Math.cos(w) * 0.6], [1.6 - Math.sin(w), 0, 0.5 + Math.cos(w) * 0.6]], // winding two different handles
+        [[1.5, -0.5 + f * 0.5, 0], [1.5, 0.5 + f * 0.5, 0]], // washing a window
+        [[1.6 + f * 0.8, 0, -0.1], [0.1, 0, 1.5]], // come back, but also over there
+        [[1.5, 0, 0], [1.5 + f * 0.1, 0, 1.5]], // stop, and turn
+        [[2.9, 0.0, -0.5 + f * 0.4], [2.9, 0, 0.5 + f * 0.4]], // landing a plane
+        [[1.2, -1.0, 0], [1.2 + f * 0.3, 1.0, 0]], // crossed over
+      ][Math.floor(k * 8)]; const ease = (A, v) => A.rotation.set(A.rotation.x + (v[0] - A.rotation.x) * 0.3, A.rotation.y + (v[1] - A.rotation.y) * 0.3, A.rotation.z + (v[2] - A.rotation.z) * 0.3); ease(L, M[0]); ease(R, M[1]); H.rotation.set(0.05, 0, Math.sin(t * 7) * 0.12); return; }
     H.rotation.z = 0; L.rotation.y = R.rotation.y = 0;
     if (mode === 'cheer') { L.rotation.x = R.rotation.x = 2.3 + s * 0.2; H.rotation.x = 0.15; } else if (mode === 'laugh') { L.rotation.x = 0.1; R.rotation.x = 0.1 + s * 0.08; H.rotation.x = 0.3 + s * 0.09; } else if (mode === 'facepalm') { L.rotation.x = 1.75; H.rotation.x = -0.35; R.rotation.x = 0; } else if (mode === 'point') { L.rotation.x = 1.25; L.rotation.z = -0.25; H.rotation.x = 0; }
     else { L.rotation.set(0, 0, 0); R.rotation.x = Math.max(0, Math.sin(t * 0.5 + g.id)) ** 12 * 1.35; H.rotation.x = R.rotation.x * 0.15; } };

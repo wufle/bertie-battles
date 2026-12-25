@@ -31,7 +31,7 @@ const laneAt = s => { for (let i = 1; i < LANE.length; i++) { const [a, b] = [LA
 const HOLD = (() => { let s = 0; while (laneAt(s)[0] < -21) s += 0.25; return s; })();
 const fwd = (r, d, e = 0, th = r.th) => [r.x + Math.sin(th) * d + Math.cos(th) * e, r.z - Math.cos(th) * d + Math.sin(th) * e];
 
-// places Tanya can stand and shout from
+// places Tanya can stand if there's nowhere beside the rig
 const SPOTS = [[-3.9, -1.5], [-9.9, 0.9], [-8.8, 3.6], [-0.3, 0.6], [1.7, 0.2], [2.6, 2.4], [3.6, -1.3], [6.2, -2.6], [-4.4, -8.6], [-0.4, -8.9], [4.2, -10.2], [-12.4, 1.4], [-15.4, -6.6], [-7.0, -9.6]];
 
 export class Hitch {
@@ -75,11 +75,16 @@ export class Hitch {
     this.yellT -= dt; if (this.yellT < 0) { this.yel.classList.remove('show'); this.tmood = 'point'; }
     // she watches where the rig is headed and walks clear well before it gets there
     const B = this.boxes(r), P = T.position; if ((this.lookAt = (this.lookAt || 0) - dt) < 0) { this.lookAt = 0.2; const path = this.sweep(), gap = (x, z, m) => path.every(b => { const c = Math.cos(b.a), s = Math.sin(b.a), ox = x - b.x, oz = z - b.z; return Math.abs(ox * c + oz * s) > b.hx + m || Math.abs(-ox * s + oz * c) > b.hz + m; });
-      this.dodge = !gap(P.x, P.z, 0.9); if (this.dodge || !gap(...this.spot, 0.9)) { let bd = 1e9, best = null; for (const [x, z] of SPOTS) { if (!gap(x, z, 1.1)) continue; let d = Math.hypot(x - P.x, z - P.z); for (let k = 0.2; k < 1; k += 0.1) { const q = { x: lerp(P.x, x, k), z: lerp(P.z, z, k), hx: 0.35, hz: 0.35, a: 0 }; if (B.some(b => overlap(b, q))) d += 4; } if (d < bd) { bd = d; best = [x, z]; } } if (best) this.spot = best; } }
-    const dx = this.spot[0] - P.x, dz = this.spot[1] - P.z, l = Math.hypot(dx, dz), mv = Math.min(l, dt * (this.dodge ? 3.4 : 2)); if (l > 0.02) { P.x += dx / l * mv; P.z += dz / l * mv; }
+      this.dodge = !gap(P.x, P.z, 0.9); const away = B.reduce((m, b) => Math.min(m, Math.hypot(this.spot[0] - b.x, this.spot[1] - b.z)), 99); if (this.dodge || away > 5.2 || !gap(this.spot[0], this.spot[1], 0.9)) { let bd = 1e9, best = null; for (const [x, z, far] of this.near()) { if (!gap(x, z, 1.0)) continue; let d = Math.hypot(x - P.x, z - P.z) + (far ? 12 : 0); for (let k = 0.2; k < 1; k += 0.1) { const q = { x: lerp(P.x, x, k), z: lerp(P.z, z, k), hx: 0.35, hz: 0.35, a: 0 }; if (B.some(b => overlap(b, q))) d += 4; } if (d < bd) { bd = d; best = [x, z]; } } if (best) this.spot = best; } }
+    const dx = this.spot[0] - P.x, dz = this.spot[1] - P.z, l = Math.hypot(dx, dz), mv = Math.min(l, dt * (this.dodge ? 3.6 : l > 3 ? 3.2 : 2.2)); if (l > 0.02) { P.x += dx / l * mv; P.z += dz / l * mv; }
     const things = [...B, ...this.cars.filter(c => c.visible).map(c => ({ x: c.position.x, z: c.position.z, hx: 0.95, hz: 2.35, a: -c.rotation.y }))]; for (const b of things) { const c = Math.cos(b.a), s = Math.sin(b.a), ox = T.position.x - b.x, oz = T.position.z - b.z, u = ox * c + oz * s, v = -ox * s + oz * c, px = b.hx + 0.75 - Math.abs(u), pz = b.hz + 0.75 - Math.abs(v); if (px > 0 && pz > 0) { const [pu, pv] = px < pz ? [px * (u < 0 ? -1 : 1), 0] : [0, pz * (v < 0 ? -1 : 1)]; T.position.x += pu * c - pv * s; T.position.z += pu * s + pv * c; } }
-    T.position.y = this.yellT > 0 ? Math.abs(Math.sin(this.t * 11)) * 0.07 : mv > dt ? Math.abs(Math.sin(this.t * 9)) * 0.04 : 0; const walk = mv > dt; T.rotation.y = walk ? Math.atan2(-dx, -dz) : Math.atan2(-(r.x - P.x), -(r.z - P.z)); T.pose(this.end ? 'cheer' : this.yellT > 0 ? this.tmood : this.phase === 1 ? 'admire' : 'point', this.t);
+    T.position.y = this.yellT > 0 ? Math.abs(Math.sin(this.t * 11)) * 0.07 : mv > dt ? Math.abs(Math.sin(this.t * 9)) * 0.04 : 0; const walk = mv > dt; T.rotation.y = walk ? Math.atan2(-dx, -dz) : Math.atan2(-(r.x - P.x), -(r.z - P.z)); T.pose(this.end ? 'cheer' : this.phase === 1 && this.yellT <= 0 ? 'admire' : this.yellT > 0 && this.tmood === 'panic' && Math.sin(this.t * 0.9) > 0.5 ? 'panic' : 'signal', this.t);
     if (on && this.t > this.niceAt) { this.niceAt = this.t + 7 + Math.random() * 4; if (this.bubT < 0 && !this.kids.on) this.say('k_nice', 1); }
+  }
+  /** Spots a couple of metres off the side of the rig, where she's hardest to ignore, then the fallbacks. */
+  near() {
+    const out = [], B = this.boxes(this.r); for (const [i, b] of B.slice(0, this.phase === 2 ? 2 : 1).entries()) for (const e of [1, -1]) for (const o of [1.7, 2.3, 3]) for (const k of [0.9, 0.4, -0.2, -0.8]) { const u = e * (b.hx + o), w = k * b.hz, x = b.x + Math.cos(b.a) * u - Math.sin(b.a) * w, z = b.z + Math.sin(b.a) * u + Math.cos(b.a) * w, q = { x, z, hx: 0.45, hz: 0.45, a: 0 }; if (!this.obs.some(p => !p.off && overlap(p, q)) && !this.cars.some(c => c.visible && Math.hypot(c.position.x - x, c.position.z - z) < 4)) out.push([x, z, 0]); }
+    return [...out, ...SPOTS.map(([x, z]) => [x, z, 1])];
   }
   /** Where the rig is and will be over the next few seconds: both ways while it's stopped, otherwise the way it's going. */
   sweep() {
