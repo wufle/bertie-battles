@@ -22,6 +22,10 @@ Back the Shark onto the coupling, then tow out without hitting anything, driving
 
 ![Towing out of the driveway while Tanya and Kerry call out](docs/hitch.jpg)
 
+Everything out there breaks the way it should. Letterboxes scatter bricks, signs and carport posts fold, fences buckle, garage doors cave in and parked cars crumple with their alarms going. Houses, light poles and big trees don't give way. Every hit stops you and dents the Shark or Bertie, the dents come with you on the drive, and enough of them end the trip in the driveway.
+
+![A buckled garage door, a crumpled parked car, a flattened letterbox and a folded street sign](docs/hitch-smash.jpg)
+
 ### 3. Drive to Kalbarri
 
 Overtake road trains, brake for roos, emus and cows, and wave at oncoming drivers. The Shark is a plug-in hybrid, so watch the battery as well as the tank and pull into a servo when you need to. Emily and Hannah are in the back seat, and they have opinions.
@@ -79,7 +83,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 
 ## Test
 
-`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `sights` drives past every landmark (`PART=0`, `1` or `2` for a third of them). `seat` checks the driver's seat option and the crowning, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
+`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `smash` rams one of everything in the street (`PART=0`, `1` or `2`, or `N=car` for one thing). `sights` drives past every landmark (`PART=0`, `1` or `2` for a third of them). `seat` checks the driver's seat option and the crowning, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
 
 ## Where things are
 
@@ -90,6 +94,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 - `src/cab.js`: the driver's seat, its mirrors and the reversing camera
 - `src/cabin.js`: the Shark's interior, and Emily and Hannah
 - `src/models/landmarks.js`: the landmarks, where they go and what the captions say
+- `src/break.js`: what bends, cracks and smashes in the hitching stage
 - `src/crash.js`: dents, debris, smoke, skid marks and tumbling
 - `src/power.js`: hybrid battery and petrol, the gauges, and filling up at a servo
 - `src/world.js`: road, sky and scenery from Perth to Kalbarri
