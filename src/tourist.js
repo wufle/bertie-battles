@@ -8,7 +8,7 @@ export function fillet(pts, r, closed = false) {
   const out = [], n = pts.length; pts.forEach((p, i) => {
     if (!closed && (i === 0 || i === n - 1)) return out.push([...p]); const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), ua = [(a[0] - p[0]) / la, (a[1] - p[1]) / la], ub = [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb];
     const half = Math.acos(Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1]))) / 2; if (half > 1.5) return out.push([...p]); const t = Math.min(r / Math.tan(half), la / 2, lb / 2), R = t * Math.tan(half), P0 = [p[0] + ua[0] * t, p[1] + ua[1] * t], P1 = [p[0] + ub[0] * t, p[1] + ub[1] * t], m = [ua[0] + ub[0], ua[1] + ub[1]], ml = Math.hypot(...m), C = [p[0] + m[0] / ml * R / Math.sin(half), p[1] + m[1] / ml * R / Math.sin(half)];
-    const a0 = Math.atan2(P0[1] - C[1], P0[0] - C[0]); let da = Math.atan2(P1[1] - C[1], P1[0] - C[0]) - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); for (let k = 0; k <= 8; k++) out.push([C[0] + Math.cos(a0 + da * k / 8) * R, C[1] + Math.sin(a0 + da * k / 8) * R]);
+    const a0 = Math.atan2(P0[1] - C[1], P0[0] - C[0]); let da = Math.atan2(P1[1] - C[1], P1[0] - C[0]) - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); for (let k = 0; k <= 16; k++) out.push([C[0] + Math.cos(a0 + da * k / 16) * R, C[1] + Math.sin(a0 + da * k / 16) * R]);
   }); if (closed) out.push([...out[0]]); return out;
 }
 /** A line you can ask for points along. */
@@ -26,7 +26,7 @@ const LANE = fillet([[-24, -84], [-15, -66], [0, -61], [0, END], [-32, END]], 9)
 /** The sealed road starts part way along the last bend of gravel, on the same line. */
 export const MAIN = [[-19.5, -75], ...LANE.slice(1)];
 export const RING = fillet([[LOOP.x1, LOOP.z1], [LOOP.x0, LOOP.z1], [LOOP.x0, LOOP.z0], [LOOP.x1, LOOP.z0]], 8, true);
-export const EXIT = fillet([[LOOP.x1, 33], [LOOP.x1, END], [-6, END]], 8);
+export const EXIT = fillet([[LOOP.x1, 33], [LOOP.x1, END], [-11, END]], 8);
 /** Gravel tracks for the cabins and the camp kitchen: round behind the jumping pillow and down to the loop. */
 export const TRACKS = [fillet([[-20, -98], [-36, -88], [-37.5, -68], [-42, -52], [-42.5, -20], [-46.5, 6], [-49.5, 28], [-47, 44], [LOOP.x0, 47]], 9), fillet([[-37.5, -70], [-30, -64], [-15.5, -67]], 8), fillet([[-46, 6], [-36, 11], [-31, 14], [-31, LOOP.z0 + 1]], 6)];
 /** The way in: gate, gravel, main road, once around the loop, and back up to the site. */

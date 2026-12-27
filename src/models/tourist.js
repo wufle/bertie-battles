@@ -136,7 +136,7 @@ export function buildPark(s) {
   const gate = new Track(GRAVEL).at(33, -7.6); // on the left, clear of the gravel
   for (const [x, z, ry] of [[gate[0], gate[1], -gate[2]], [4.1, -57.5, Math.PI], [-3.9, 40.8, 0]]) { const g = limit(); put(g, x, z, ry, 'the speed sign', 0.4, 0.1, 'sign'); } { const g = P.makeSign('SITES 1 TO 34', { w: 2.2, h: 0.5, y: 1.0, bg: '#5b4a86' }); put(g, 6, -58.5, Math.PI + 0.3, 'the site sign', 1.1, 0.1, 'sign'); } label(P.makeSign('30', { w: 0.6, h: 0.45, y: 0.45, bg: '#5b4a86' }), 4.4, SITE.z + 3.3, -Math.PI / 2);
   const bag = pillow(s, ...PILLOW); solid(...PILLOW, 4, 6.5, 'the jumping pillow', 'cabin', null);
-  for (const [x, z, lid] of [[-4.6, 46, 0xd9382a], [-5.5, 46, 0xf2c81f], [4.5, -36.4, 0xd9382a], [-16.2, 44.5, 0xd9382a], [-16.2, 43.6, 0xf2c81f]]) put(makeBin(lid), x, z, 1.57, 'a wheelie bin', 0.33, 0.3, 'bin');
+  for (const [x, z, lid] of [[-7.4, 45.5, 0xd9382a], [-8.3, 45.5, 0xf2c81f], [4.5, -36.4, 0xd9382a], [-16.2, 44.5, 0xd9382a], [-16.2, 43.6, 0xf2c81f]]) put(makeBin(lid), x, z, 1.57, 'a wheelie bin', 0.33, 0.3, 'bin');
   for (const [x, z, k] of [[-9, -46, 'van'], [-9, -38, 'camper']]) van(x, z, 1, k); { const t = new THREE.Mesh(dome(), P.vgloss); t.castShadow = true; put(t, -29, -54, 0, 'a tent', 1.4, 1.6, 'hedge'); }
   // trees and scrub, thick towards the beach
   for (const [k, x, z, q] of [['gum', 6, -98, 1.4], ['gum', 1, -94, 1.1], ['norfolk', -18, -52, 1], ['norfolk', -26, 58, 1.1], ['gum', -47, -97, 1.3], ['norfolk', -20, -10, 0.9], ['gum', -36, 41, 1], ['gum', -20, 9, 1.2], ['norfolk', -48, 60, 1.2]]) { const t = tree(k, q); t.position.set(x, 0, z); t.rotation.y = x; s.add(t); if (x > -45 && x < 18) solid(x, z, 0.28, 0.28, 'a tree', 'tree', t, 0, { size: q }); }
