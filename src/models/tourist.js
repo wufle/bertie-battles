@@ -4,7 +4,7 @@ import * as P from './props.js';
 import { makeDome, makeCanvas, makeCamper, makeFire, makeLine } from './camp.js';
 import { mat, noise, makeBin } from './street.js';
 import { conifers, lawn, overTheRoad, plantOut, track, tree } from './garden.js';
-import { pt, GRAVEL, MAIN, RING, EXIT, EAST, WEST, SITE, DUMP, WATER, ADMIN, TRACKS, TOUR, Track, LOOP, END, WIDE } from '../tourist.js';
+import { pt, GRAVEL, MAIN, RING, EXIT, EAST, WEST, SITE, DUMP, TAP, PILLOW, ADMIN, TRACKS, TOUR, Track, LOOP, END, WIDE } from '../tourist.js';
 
 const c = P.c, PURPLE = 0x5b4a86, CREAM = 0xf1ecdf, once = f => { let v; return () => v ||= f(); };
 
@@ -127,15 +127,15 @@ export function buildPark(s) {
   { const camp = (o, x, z, ry, name, hx, hz, k, more) => put(o, x, z, ry, name, hx, hz, k, more), T = (o, x, z, ry, hx, hz, name = 'a tent') => camp(o, x, z, ry, name, hx, hz, 'tent');
     T(makeCanvas(0xe6dcc0, 0x4f7a8a), -29.2, 34.9, -Math.PI / 2, 1.8, 1.75, 'the big tent'); T(makeDome(0xe07b39, 0xf1e3c2), -31.6, 41.3, 0.5, 1.4, 1.5); T(makeDome(0x3f8f6a, 0xe8efe0), -28.0, 40.6, -0.4, 1.4, 1.5); T(makeDome(0x7d5fb0, 0xf0ead8), -35.8, 33.6, -2.3, 1.4, 1.5);
     camp(makeCamper(0x3a3f44, 0xb9ac8a, 0x6f7d5a), -27.2, 28.9, 0.1, 'a camper trailer', 1.05, 2.4, 'cabin'); camp(makeCamper(0xe9e6dc, 0xa8b0ae, 0x3f6f9a), -35.4, 28.6, 0.06, 'a camper trailer', 1.05, 2.4, 'cabin'); camp(P.makeCar('wagon', 0x4f6a5a), -30.9, 27.9, 0.12, 'a parked car', 0.95, 2.4, 'car');
-    camp(makeFire(), -32.4, 36.6, 0, 'the campfire', 0.55, 0.55, 'bin'); camp(makeLine(), -33.9, 44.4, 0.15, 'the washing line', 1.6, 0.1, 'sign'); put(makeTap(), WATER.tap[0], WATER.tap[1], Math.PI / 2, 'the water tap', 0.1, 0.1, 'sign', { tap: 1 }); }
+    camp(makeFire(), -32.4, 36.6, 0, 'the campfire', 0.55, 0.55, 'bin'); camp(makeLine(), -33.9, 44.4, 0.15, 'the washing line', 1.6, 0.1, 'sign'); put(makeTap(), TAP[0], TAP[1], Math.PI / 2, 'the water tap', 0.1, 0.1, 'sign', { tap: 1 }); }
   hall(B, -6, -88, 6.5, 8, 2.9, PURPLE); solid(-6, -88, 3.25, 4, 'the laundry', 'cabin', null); B.add(box(0.06, 1.2, 2.4), c(0x24323c, true), { p: [-9.28, 1.7, -89] }).add(box(0.06, 2.05, 0.95), c(0x7a5a40), { p: [-9.28, 1.05, -86] }).add(box(2, 0.08, 8), c(PURPLE), { p: [-10.2, 2.7, -88] });
   // dump point: a slab with a hopper, a rinse tap and a sign you can read from the road
   B.add(box(3, 0.08, 2.6), c(0xc9c4b8), { p: [DUMP[0], 0.04, DUMP[1]] }).add(cyl(0.42, 0.5, 0.5, 18), c(0x9aa0a4), { p: [DUMP[0], 0.3, DUMP[1] - 0.6] }).add(cyl(0.44, 0.44, 0.05, 18), c(0x3a3d40), { p: [DUMP[0], 0.72, DUMP[1] - 0.92], r: [1.2, 0, 0] }).add(box(0.1, 1.2, 0.1), c(0x7d6a50), { p: [DUMP[0] + 0.9, 0.6, DUMP[1] - 0.8] }).add(tube([[DUMP[0] + 0.9, 1.1, DUMP[1] - 0.7], [DUMP[0] + 0.7, 0.4, DUMP[1] - 0.3], [DUMP[0] + 1.1, 0.12, DUMP[1]], [DUMP[0] + 0.5, 0.12, DUMP[1] + 0.3]], 0.02, 16, 6), c(0x3f9a5a)); s.add(B.build({ receive: true })); const hop = solid(DUMP[0], DUMP[1] - 0.6, 0.5, 0.5, 'the dump point', 'cabin', null);
-  const label = (o, x, z, ry) => { o.position.set(x, 0, z); o.rotation.y = ry; s.add(o); return o; }; label(P.makeSign('WATER', { w: 1.5, h: 0.5, y: 1.5, bg: '#2f7fd6' }), WATER.tap[0] + 0.5, WATER.tap[1] - 1.3, -Math.PI / 2); label(P.makeSign('DUMP POINT', { w: 2.2, h: 0.6, y: 1.5, bg: '#2f6fb0' }), DUMP[0] - 0.3, DUMP[1] - 2, 0); label(P.makeSign('DONGARA\nTOURIST PARK', { w: 4.6, h: 1.5, y: 1.1, bg: '#5b4a86' }), 9, -117.5, 0.7); label(P.makeSign('LAUNDRY', { w: 2.4, h: 0.55, y: 2.75, bg: '#5b4a86' }), -11.3, -88, -Math.PI / 2); label(P.makeSign('CAMP KITCHEN', { w: 3, h: 0.6, y: 2.0, bg: '#5b4a86' }), -28.3, -24, Math.PI / 2);
+  const label = (o, x, z, ry) => { o.position.set(x, 0, z); o.rotation.y = ry; s.add(o); return o; }; label(P.makeSign('WATER', { w: 1.5, h: 0.5, y: 1.5, bg: '#2f7fd6' }), TAP[0] + 0.5, TAP[1] - 1.3, -Math.PI / 2); label(P.makeSign('DUMP POINT', { w: 2.2, h: 0.6, y: 1.5, bg: '#2f6fb0' }), DUMP[0] - 0.3, DUMP[1] - 2, 0); label(P.makeSign('DONGARA\nTOURIST PARK', { w: 4.6, h: 1.5, y: 1.1, bg: '#5b4a86' }), 9, -117.5, 0.7); label(P.makeSign('LAUNDRY', { w: 2.4, h: 0.55, y: 2.75, bg: '#5b4a86' }), -11.3, -88, -Math.PI / 2); label(P.makeSign('CAMP KITCHEN', { w: 3, h: 0.6, y: 2.0, bg: '#5b4a86' }), -28.3, -24, Math.PI / 2);
   { const o = office(), { x, z, ry, hx, hz } = ADMIN; put(o, x, z, ry, 'the admin block', hx, hz, 'cabin'); }
   const gate = new Track(GRAVEL).at(33, -7.6); // on the left, clear of the gravel
   for (const [x, z, ry] of [[gate[0], gate[1], -gate[2]], [4.1, -57.5, Math.PI], [-3.9, 40.8, 0]]) { const g = limit(); put(g, x, z, ry, 'the speed sign', 0.4, 0.1, 'sign'); } { const g = P.makeSign('SITES 1 TO 34', { w: 2.2, h: 0.5, y: 1.0, bg: '#5b4a86' }); put(g, 6, -58.5, Math.PI + 0.3, 'the site sign', 1.1, 0.1, 'sign'); } label(P.makeSign('30', { w: 0.6, h: 0.45, y: 0.45, bg: '#5b4a86' }), 4.4, SITE.z + 3.3, -Math.PI / 2);
-  const bag = pillow(s, -46, -76); solid(-46, -76, 4, 6.5, 'the jumping pillow', 'cabin', null);
+  const bag = pillow(s, ...PILLOW); solid(...PILLOW, 4, 6.5, 'the jumping pillow', 'cabin', null);
   for (const [x, z, lid] of [[-4.6, 46, 0xd9382a], [-5.5, 46, 0xf2c81f], [4.5, -36.4, 0xd9382a], [-16.2, 44.5, 0xd9382a], [-16.2, 43.6, 0xf2c81f]]) put(makeBin(lid), x, z, 1.57, 'a wheelie bin', 0.33, 0.3, 'bin');
   for (const [x, z, k] of [[-9, -46, 'van'], [-9, -38, 'camper']]) van(x, z, 1, k); { const t = new THREE.Mesh(dome(), P.vgloss); t.castShadow = true; put(t, -29, -54, 0, 'a tent', 1.4, 1.6, 'hedge'); }
   // trees and scrub, thick towards the beach

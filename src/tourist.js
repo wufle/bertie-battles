@@ -36,9 +36,11 @@ export const LAP = new Track(fillet([[0, -56], [0, END], [LOOP.x0, END], [LOOP.x
 /** The admin block: where it stands and which way it faces, on the right as you roll in. */
 export const ADMIN = { x: -31.8, z: -109.2, ry: 0.82, hx: 7.2, hz: 4.5 };
 export const DUMP = [-24.5, 43.5];
-/** The two stops on the loop. x, z, h: where Bertie wants to be, and which way he's facing. from, to: the ends of the hose. */
-export const GREY = { x: -24.5, z: 49.1, h: -Math.PI / 2, hose: [[-24.9, 48], [-24.6, 45.6], [-24.5, 43.3]] };
-export const WATER = { x: -41.1, z: 37.2, h: 0, tap: [-37.6, 38.6], hose: [[-40, 37.4], [-39, 37.1], [-37.75, 38.5]] };
+const stop = (x, z, lo, hi) => { const [a, b, h] = TOUR.at(TOUR.near(x, z, lo, hi)); return { x: a, z: b, h }; };
+/** Where the Shark stops: outside reception, and beside Ewald at the dump point. */
+export const PAY = stop(-21.5, -97, 0, 80), YARN = stop(-26, END, 170, 280);
+/** Reception's front door, the bouncy pillow, and the campers' water tap. */
+export const DOOR = [[-28.6, -103], [-30.6, -104.8]], PILLOW = [-46, -76], TAP = [-37.6, 38.6];
 /** Sites either side of the main road: z of the slab, and what's on it. The one marked us is Bertie's. */
 export const EAST = [[-50.5, 'van'], [-41, ''], [-31.5, 'camper'], [-22, ''], [-12.5, 'van'], [SITE.z, 'us'], [6.5, ''], [16, 'van'], [25.5, 'camper'], [35, 'van'], [44, 'van']];
 export const WEST = [[6, 'camper'], [15.5, 'van'], [25, ''], [34.5, 'van']];
@@ -46,5 +48,5 @@ export const WEST = [[6, 'camper'], [15.5, 'van'], [25, ''], [34.5, 'van']];
 /** The site map reception hands you: gate at the top, the way to go dotted, your site marked. */
 export function siteMap() {
   const d = p => 'M' + p.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L'), site = ([z, k], x, w) => `<rect x="${x}" y="${z - 1.9}" width="${w}" height="3.8" class="${k === 'us' ? 'us' : ''}"/>`, S = SITE.z;
-  return `<svg class="pmap" viewBox="-52 -122 84 182" role="img" aria-label="Site map. Site 30 is on the left of the main road, about half way down."><rect x="-52" y="-122" width="84" height="182" rx="5" class="bg"/><g class="rd"><path d="${d(GRAVEL)}" class="gr"/><path d="${d(MAIN)}"/><path d="${d(RING)}"/><path d="${d(EXIT)}"/></g><g class="st">${EAST.map(e => site(e, 5, 11)).join('')}${WEST.map(e => site(e, -15, 10)).join('')}</g><rect x="-7.2" y="-4.5" width="14.4" height="9" class="bd" transform="translate(${ADMIN.x} ${ADMIN.z}) rotate(${-ADMIN.ry * 57.3})"/><path d="${d(TOUR.p)}" class="go"/><g class="job grey" transform="translate(${GREY.x} ${GREY.z - 6})"><circle r="5.4"/><text y="3.6">1</text></g><g class="job water" transform="translate(${WATER.x + 5} ${WATER.z})"><circle r="5.4"/><text y="3.6">2</text></g><g class="pin" transform="translate(16 ${S})"><circle r="9.5"/><text y="4.6">30</text></g><g class="you" transform="translate(4.5 -108.4)"><circle r="5"/></g></svg>`;
+  return `<svg class="pmap" viewBox="-52 -122 84 182" role="img" aria-label="Site map. Site 30 is on the left of the main road, about half way down."><rect x="-52" y="-122" width="84" height="182" rx="5" class="bg"/><g class="rd"><path d="${d(GRAVEL)}" class="gr"/><path d="${d(MAIN)}"/><path d="${d(RING)}"/><path d="${d(EXIT)}"/></g><g class="st">${EAST.map(e => site(e, 5, 11)).join('')}${WEST.map(e => site(e, -15, 10)).join('')}</g><rect x="-7.2" y="-4.5" width="14.4" height="9" class="bd" transform="translate(${ADMIN.x} ${ADMIN.z}) rotate(${-ADMIN.ry * 57.3})"/><path d="${d(TOUR.p)}" class="go"/><g class="job pay" transform="translate(${PAY.x + 6} ${PAY.z + 2})"><circle r="5.4"/><text y="3.6">1</text></g><g class="job yarn" transform="translate(${YARN.x - 2} ${YARN.z - 7})"><circle r="5.4"/><text y="3.6">2</text></g><g class="pin" transform="translate(16 ${S})"><circle r="9.5"/><text y="4.6">30</text></g><g class="you" transform="translate(4.5 -108.4)"><circle r="5"/></g></svg>`;
 }
