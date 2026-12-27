@@ -3,7 +3,7 @@ import { makeShark, SHARK } from './models/shark.js';
 import { makeBertie } from './models/bertie.js';
 import { MODS, fitMods } from './models/mods.js';
 import * as P from './models/props.js';
-import { Sky, SPOTS } from './world.js';
+import { Sky, SPOTS, SERVOS } from './world.js';
 import { Drive } from './drive.js';
 import { Pack } from './pack.js';
 import { Park } from './park.js';
@@ -17,6 +17,7 @@ import * as COUPLE from './models/couple.js';
 import { Cab } from './cab.js';
 import { rigBoxes } from './talk.js';
 import * as A from './audio.js';
+import { Pad } from './pad.js';
 import { $, el, hud, clearHud, onTap, flash, card, closeCard, stripes, input } from './ui.js';
 
 const DEBUG = /[?&]debug/.test(location.search);
@@ -34,7 +35,7 @@ class Menu {
     const G = this.G; G.solo = false; G.trip = {}; mend(G.shark); mend(G.bertie); G.bertie.setCamp(0); G.shark.position.set(0, 0, -SHARK.ballZ - 0.6); G.shark.rotation.set(0, 0, 0); G.bertie.position.set(0, 0, -0.6); G.bertie.rotation.set(0, 0, 0); G.shark.brakeMat.emissiveIntensity = 0.7; this.scene.add(G.shark, G.bertie); A.musicVol(0.5); clearHud(); input.onKey = null;
     const h = el('div', 'menu', `<h1><span>Bertie</span><span>Battles</span></h1>${stripes}<p class="tag">Roos don&#39;t indicate.${G.king ? `<b class="title">${CROWN}Caravan Park King</b>` : ''}</p>`, hud()); const go = (f, solo) => () => { A.audioInit(); A.S.tap(); G.solo = solo; G.trip = solo ? { pack: 0.75, scope: true } : {}; G.go(f); };
     onTap(el('button', 'btn primary big', 'Start the trip', h), go('pack', false)); const row = el('div', 'row', '', h); onTap(el('button', 'btn', 'Just pack', row), go('pack', true)); onTap(el('button', 'btn', 'Just hitch', row), go('hitch', true)); onTap(el('button', 'btn', 'Just drive', row), () => { go('drive', false)(); G.trip = { pack: 0.75, scope: true }; }); onTap(el('button', 'btn', 'Just park', row), go('park', true)); onTap(el('button', 'btn', 'Just Dongara', row), () => { go('south', true)(); G.trip = { pack: 0.75, scope: true }; }); const r2 = el('div', 'row', '', h); onTap(el('button', 'btn shedbtn', `The Shed <b>$${G.cash}</b>`, r2), () => { A.audioInit(); A.S.tap(); this.shed(); }); const seat = onTap(el('button', 'btn shedbtn seatbtn', '', r2), () => { A.audioInit(); A.S.tap(); if (G.seat) { G.setSeat(false); tag(); } else this.pitch(tag); }); const tag = () => { seat.innerHTML = `Driver's seat <b>${G.seat ? 'on' : 'off'}</b>`; seat.classList.toggle('on', G.seat); }; tag();
-    const b = store.get('trip', 0); if (b) el('p', 'note', `Best trip: ${b}`, h); const snd = onTap(el('button', 'ic snd', '', hud()), () => { A.audioInit(); A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); lab(); }); const lab = () => { snd.textContent = A.isMuted() ? 'Sound off' : 'Sound on'; }; lab(); this.news();
+    const b = store.get('trip', 0); if (b) el('p', 'note', `Best trip: ${b}`, h); const snd = onTap(el('button', 'ic snd', '', hud()), () => { A.audioInit(); A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); lab(); }); const lab = () => { snd.textContent = A.isMuted() ? 'Sound off' : 'Sound on'; }; lab(); this.news(); G.pad?.menuTag();
   }
   /** A newer version turned up on GitHub: say so, quietly, on the menu. */
   news() { const u = this.G.update; if (!u || $('.news') || !$('.menu')) return; const n = el('div', 'news', `<b>Version ${u.v} is out</b>`, hud()); onTap(el('button', 'btn primary', 'Get it', n), () => { A.S.tap(); open(u.url); }); onTap(el('button', 'btn', 'Later', n), () => { A.S.tap(); this.G.update = null; n.remove(); }); }
@@ -91,12 +92,12 @@ const G = { renderer, version: VERSION, weak: 0, trip: {}, solo: false, scenes: 
   fit(extra) { G.setMods([...MODS.map(m => m.id).filter(G.has), ...(extra ? [extra] : [])]); },
   best(k, v) { const b = Math.max(v, store.get(k, 0)); store.set(k, b); return b; },
   go(name) { if (G.cur && G.king && !store.get('crowned', false)) return G.crown(() => G.go(name)); G.cur && G.cur.exit(); $('#wipe').classList.add('on'); const f = () => { const C = { menu: Menu, pack: Pack, hitch: Hitch, drive: Drive, park: Park, south: South, dongara: Dongara }[name]; G.cur = G.scenes[name] ||= new C(G); G.name = name; G.rode = G.seat; resize(); G.cur.enter(); requestAnimationFrame(() => $('#wipe').classList.remove('on')); }; G.cur = null; clearHud(); DEBUG ? f() : setTimeout(f, 260); },
-  pause() { if (G.paused || !G.cur || G.name === 'menu' || $('#modal').classList.contains('open')) return; G.paused = true; A.quiet(); card(`${stripes}<h2>Smoko</h2><p>Paused. Stretch the legs, check the straps.</p>`, [['Keep going', () => { closeCard(); G.paused = false; }, 1], ['Main menu', () => { closeCard(); G.paused = false; G.go('menu'); }], [A.isMuted() ? 'Sound on' : 'Sound off', e => { A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); e.target.textContent = A.isMuted() ? 'Sound on' : 'Sound off'; }]]); },
+  pause() { if (G.paused || !G.cur || G.name === 'menu' || $('#modal').classList.contains('open')) return; G.paused = true; A.quiet(); card(`${stripes}<h2>Smoko</h2><p>Paused. Stretch the legs, check the straps.</p>`, [['Keep going', () => { closeCard(); G.paused = false; }, 1], ['Main menu', () => { closeCard(); G.paused = false; G.go('menu'); }], [A.isMuted() ? 'Sound on' : 'Sound off', e => { A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); e.target.textContent = A.isMuted() ? 'Sound on' : 'Sound off'; }], ...(G.pad?.dev.size ? [['Controller', () => G.pad.ask()]] : [])]); },
 };
 let dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, seen = 0;
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h); if (G.cur) { G.cur.cam.aspect = w / h; G.cur.cam.updateProjectionMatrix(); } document.body.classList.toggle('tall', h > w); }
 addEventListener('resize', resize);
-function step(dt) { G.dt = dt; if (G.cur && !G.paused) G.cur.update(dt); }
+function step(dt) { G.dt = dt; G.pad.poll(dt); if (G.cur && !G.paused && !G.pad.open) G.cur.update(dt); }
 const render = () => { const c = G.cur; if (!c) return; const s = !!c.inSeat; if (s !== G.sat) { G.sat = G.cab.on = s; document.body.classList.toggle('inseat', s); } if (s) G.cab.render(renderer, c.scene, c.cam, c.rear); else renderer.render(c.scene, c.cam); };
 let last = 0; function loop(t) {
   requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; if (raw > 0.5) return; const dt = Math.min(0.05, raw); step(dt); render();
@@ -105,11 +106,11 @@ let last = 0; function loop(t) {
 }
 async function boot() {
   await Promise.all(['64px "Spicy Rice"', '600 40px "Barlow Condensed"', '700 40px "Barlow Condensed"'].map(f => document.fonts.load(f, 'Bertie 1.5'))).catch(() => {});
-  $('#stage').append(renderer.domElement); A.setMuted(store.get('mute', false)); G.shark = makeShark(); G.bertie = makeBertie(); G.setMods = fitMods(G.shark, G.bertie); G.cab = new Cab(G); G.fit(); resize(); G.go('menu'); if (G.king && !store.get('crowned', false)) G.crown(() => G.go('menu')); $('#boot').remove(); newer().then(u => { G.update = u; if (u && G.name === 'menu' && !G.cur?.inShed) G.cur?.news(); }); if (!DEBUG) requestAnimationFrame(loop);
+  $('#stage').append(renderer.domElement); A.setMuted(store.get('mute', false)); G.shark = makeShark(); G.bertie = makeBertie(); G.setMods = fitMods(G.shark, G.bertie); G.cab = new Cab(G); G.pad = new Pad(G); G.fit(); resize(); G.go('menu'); if (G.king && !store.get('crowned', false)) G.crown(() => G.go('menu')); $('#boot').remove(); newer().then(u => { G.update = u; if (u && G.name === 'menu' && !G.cur?.inShed) G.cur?.news(); }); if (!DEBUG) requestAnimationFrame(loop);
 }
 addEventListener('pointerdown', () => A.audioInit(), { once: true }); addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { G.pause(); A.suspend(); } else A.resume(); });
-window.gamePause = () => { G.pause(); A.suspend(); };
-window.gameBack = () => { if (G.name === 'menu') return G.cur?.back?.() ?? false; if (G.paused) { closeCard(); G.paused = false; return true; } if ($('#modal').classList.contains('open')) { closeCard(); G.go('menu'); return true; } G.pause(); return true; };
-if (DEBUG) Object.assign(window, { TOUR, COUPLE, STREET: [...Object.values(PAVED), ...OWN], G, SPOTS, step, render, THREE, P, rigBoxes });
+window.gamePause = () => { G.pad?.clear(); G.pause(); A.suspend(); };
+window.gameBack = () => { if (G.pad?.open) { G.pad.choose(G.pad.live ? 'pad' : 'touch'); return true; } if (G.name === 'menu') return G.cur?.back?.() ?? false; if (G.paused) { closeCard(); G.paused = false; return true; } if ($('#modal').classList.contains('open')) { closeCard(); G.go('menu'); return true; } G.pause(); return true; };
+if (DEBUG) Object.assign(window, { TOUR, COUPLE, STREET: [...Object.values(PAVED), ...OWN], G, SPOTS, step, render, THREE, P, rigBoxes, servos: () => SERVOS });
 window.ready = boot().catch(e => { const b = $('#boot'); if (b) b.textContent = 'Could not start 3D graphics. Update Android System WebView or Chrome, then try again.'; console.error(e.stack || e); });

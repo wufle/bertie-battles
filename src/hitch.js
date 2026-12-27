@@ -94,7 +94,7 @@ export class Hitch {
   }
   /** Where the rig is and will be over the next few seconds: both ways while it's stopped, otherwise the way it's going. */
   sweep() {
-    const out = [], d = this.v < -0.05 || (input.brake && this.v < 0.3) ? -1 : this.v > 0.05 || input.go ? 1 : 0; for (const k of d ? [d] : [-1, 1]) { const q = { ...this.r }, st = d ? this.st : 0, n = k < 0 ? 15 : 12; for (let i = 0; i <= n; i++) { if (i % 3 === 0) out.push(...this.boxes(q)); if (Math.abs(q.th - q.tt) < 1.05 || !this.on) rigStep(q, k, st, 0.5); if (!this.on) q.tt = VAN.th; } }
+    const out = [], d = this.v < -0.05 || (input.wantBrake && this.v < 0.3) ? -1 : this.v > 0.05 || input.wantGo ? 1 : 0; for (const k of d ? [d] : [-1, 1]) { const q = { ...this.r }, st = d ? this.st : 0, n = k < 0 ? 15 : 12; for (let i = 0; i <= n; i++) { if (i % 3 === 0) out.push(...this.boxes(q)); if (Math.abs(q.th - q.tt) < 1.05 || !this.on) rigStep(q, k, st, 0.5); if (!this.on) q.tt = VAN.th; } }
     return out;
   }
   bubbles() { const up = (o, h) => o.position.clone().setY(h); placeBubbles(this.G, this.cam, [{ el: this.yel, on: this.yellT > 0, at: up(this.tan, 2.0) }, { el: this.bub, on: this.bubT > 0, at: this.talker && up(this.talker, 2.1) }, this.kids.bubble], this.phase === 0 ? [this.ring.position] : []); }

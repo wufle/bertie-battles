@@ -60,10 +60,14 @@ export class Pack {
     this.uGo = onTap(el('button', 'btn primary corner', 'She\'ll be right', h), () => this.live && this.phase === 0 && this.walk()); input.onKey = null;
   }
   toWorld(e, plane = this.plane) { const r = this.G.renderer.domElement.getBoundingClientRect(); this.v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); this.ray.setFromCamera(this.v2, this.cam); return this.ray.ray.intersectPlane(plane, this.v3); }
-  down(e) {
-    this.sx = this.lx = e.clientX; this.sy = this.ly = e.clientY; if (this.phase === 1) { this.orb = true; return; } if (!this.live || this.phase || this.drag) return; const w = this.toWorld(e); let it = null;
+  /** What's under a finger (or the controller's hand), with a bit of slack. */
+  under(e) {
+    const w = this.toWorld(e); let it = null;
     const h = this.ray.intersectObjects(this.items.map(i => i.mesh), true)[0]; if (h) it = this.items.find(i => i.id === h.object.userData.item);
-    if (!it && w) { const fl = w.clone(), lw = this.toWorld(e, this.lawn).clone(); w.copy(fl); let best = 0.5; for (const q of this.items) { const gp = q.at ? this.world(q, q.at) : q.p, c = q.at ? fl : lw, [iw, id] = dims(q), d = Math.hypot(Math.max(0, Math.abs(gp.x - c.x) - iw * C / 2 + 0.1), Math.max(0, Math.abs(gp.z - c.z) - id * C / 2 + 0.1)); if (d < best) { best = d; it = q; } } } if (!it || !w) return;
+    if (!it && w) { const fl = w.clone(), lw = this.toWorld(e, this.lawn).clone(); w.copy(fl); let best = 0.5; for (const q of this.items) { const gp = q.at ? this.world(q, q.at) : q.p, c = q.at ? fl : lw, [iw, id] = dims(q), d = Math.hypot(Math.max(0, Math.abs(gp.x - c.x) - iw * C / 2 + 0.1), Math.max(0, Math.abs(gp.z - c.z) - id * C / 2 + 0.1)); if (d < best) { best = d; it = q; } } } return { it, w };
+  }
+  down(e) {
+    this.sx = this.lx = e.clientX; this.sy = this.ly = e.clientY; if (this.phase === 1) { this.orb = true; return; } if (!this.live || this.phase || this.drag) return; const { it, w } = this.under(e); if (!it || !w) return;
     this.drag = it; this.from = { at: it.at, rot: it.rot, p: it.p.clone() }; it.at = null; const c = this.from.at ? this.world(it, this.from.at) : it.p; const g = this.from.at ? w : this.toWorld(e, this.lawn); this.off = [c.x - g.x, c.z - g.z - 0.18]; this.from.p0 = c.clone(); this.snap = null; it.p.copy(c); this.moved = 0; A.S.tap(); this.pid = e.pointerId; try { this.G.renderer.domElement.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
   }
   move(e) {
@@ -88,6 +92,10 @@ export class Pack {
     else if (this.snap) { it.at = this.snap.at; it.rot = this.snap.rot; A.S.place(); vibrate(18); } else if (this.over) { A.S.nope(); flash('No gap for that there', 'small', 900); if (this.from.at) it.at = this.from.at; else it.p.set(it.home[0], 0, it.home[1]); } else it.p.set(clamp(it.p.x, -3.2, 3.2), 0, clamp(it.p.z, 0.5, 1.9));
     this.over = this.snap = null; this.refresh(); if (this.items.every(i => i.at)) { flash('Everything\'s in!', 'good', 1100); setTimeout(() => this.phase === 0 && this.live && this.walk(), 1100); }
   }
+  /** Put whatever's being carried back where it came from. */
+  drop() { const it = this.drag; if (!it) return; this.drag = null; this.ghost.visible = false; it.at = this.from.at; it.rot = this.from.rot; it.p.copy(this.from.p); this.over = this.snap = null; this.refresh(); }
+  /** Where an item sits on the screen, for the controller's hand. */
+  spot(it) { this.cam.updateMatrixWorld(); const p = (it.at ? this.world(it, it.at) : it.p).clone().setY(it.at ? FLOOR + 0.1 : 0.12).project(this.cam), r = this.G.renderer.domElement.getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; }
   refresh() { const b = balance(this.items), n = this.items.filter(i => i.at).length; this.uCount.textContent = `${n}/${ITEMS.length}`; this.uBal.querySelector('i').style.left = clamp(50 + (b.cg - 0.55) * 17, 3, 97) + '%'; this.uBal.className = 'bal' + (n && b.q > 0.75 ? ' ok' : ''); }
   walk() {
     this.phase = 1; const n = this.items.filter(i => i.at).length, b = balance(this.items); this.res = { n, q: b.q }; for (const it of this.items) it.mesh.visible = !it.at; const G = this.G; this.tray.visible = false;

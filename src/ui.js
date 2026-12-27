@@ -6,7 +6,7 @@ export function clearHud() { hud().innerHTML = ''; hud().classList.remove('ended
 export function onTap(e, f) { e.addEventListener('click', ev => { ev.stopPropagation(); f(ev); }); return e; }
 export const vibrate = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch { /* unsupported */ } };
 
-export const input = { steer: 0, go: false, brake: false, keys: {}, target: 0 };
+export const input = { steer: 0, go: false, brake: false, keys: {}, target: 0, pad: null, words: t => t, wantBrake: false, wantGo: false };
 addEventListener('keydown', e => { input.keys[e.key] = true; input.onKey && !e.repeat && input.onKey(e.key); if (/^Arrow| /.test(e.key) && document.activeElement?.tagName !== 'BUTTON') e.preventDefault(); });
 addEventListener('keyup', e => { input.keys[e.key] = false; });
 addEventListener('blur', () => { input.keys = {}; input.go = input.brake = false; input.target = 0; });
@@ -21,10 +21,10 @@ export function controls({ go = 'GO', brake = 'BRAKE' } = {}) {
   const up = e => { if (e.pointerId === id) { id = null; input.target = 0; pad.classList.remove('on'); } }; pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
   const pedal = (cls, label, key) => { const b = el('button', 'pedal ' + cls, `<span>${label}</span>`, hud()); const s = v => e => { e.preventDefault(); input[key] = v; b.classList.toggle('on', v); }; b.addEventListener('pointerdown', e => { try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ } s(true)(e); }); b.addEventListener('pointerup', s(false)); b.addEventListener('pointercancel', s(false)); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
   const B = pedal('brake', brake, 'brake'), G = pedal('go', go, 'go');
-  return { pad, G, B, tick(dt, rate = 6) { const k = input.keys; let t = input.target; if (k.ArrowLeft || k.a) t = -1; if (k.ArrowRight || k.d) t = 1; input.steer += (t - input.steer) * Math.min(1, dt * rate); wheel.style.transform = `rotate(${input.steer * 110}deg)`; return { steer: input.steer, go: input.go || !!(k.ArrowUp || k.w), brake: input.brake || !!(k.ArrowDown || k.s) }; } };
+  return { pad, G, B, tick(dt, rate = 6) { const k = input.keys; let t = input.target; if (k.ArrowLeft || k.a) t = -1; if (k.ArrowRight || k.d) t = 1; const p = input.pad; if (p?.steer) t = p.steer; input.steer += (t - input.steer) * Math.min(1, dt * rate); wheel.style.transform = `rotate(${input.steer * 110}deg)`; input.wantGo = input.go || !!(k.ArrowUp || k.w || p?.go); input.wantBrake = input.brake || !!(k.ArrowDown || k.s || p?.brake); return { steer: input.steer, go: input.wantGo, brake: input.wantBrake }; } };
 }
-let flashT; export function flash(text, cls = '', ms = 1300) { let f = $('#flash'); f.className = 'show ' + cls; f.innerHTML = text; clearTimeout(flashT); flashT = setTimeout(() => { f.className = ''; }, ms); }
+let flashT; export function flash(text, cls = '', ms = 1300) { let f = $('#flash'); f.className = 'show ' + cls; f.innerHTML = input.words(text); clearTimeout(flashT); flashT = setTimeout(() => { f.className = ''; }, ms); }
 /** Full-screen card. buttons: [[label, fn, primary]] */
-export function card(html, buttons = [], cls = '') { const m = $('#modal'); m.className = 'open ' + cls; m.innerHTML = ''; const c = el('div', 'card', html, m), row = el('div', 'row', '', c); for (const [t, f, p] of buttons) onTap(el('button', 'btn' + (p ? ' primary' : ''), t, row), f); return c; }
+export function card(html, buttons = [], cls = '') { const m = $('#modal'); m.className = 'open ' + cls; m.innerHTML = ''; const c = el('div', 'card', input.words(html), m), row = el('div', 'row', '', c); for (const [t, f, p] of buttons) onTap(el('button', 'btn' + (p ? ' primary' : ''), t, row), f); return c; }
 export function closeCard() { const m = $('#modal'); m.className = ''; m.innerHTML = ''; }
 export const stripes = '<div class="stripes"><i></i><i></i><i></i></div>';

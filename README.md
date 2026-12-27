@@ -79,6 +79,12 @@ Every stage pays cash. Spend it on ten upgrades, from a bull bar and light bar t
 
 ![Choosing a bull bar in The Shed](docs/shed.jpg)
 
+## Playing with a controller
+
+Plug in a PlayStation controller, or pair it over Bluetooth, and the game shows what every button does. Choose **Use the controller** and the on-screen buttons go away. Choose **Stick with touch** and nothing changes. You can switch at any time from the menu or the pause card, touching the screen brings the on-screen buttons back, and unplugging it pauses the game.
+
+![What the buttons do, shown when a controller is connected](docs/controller.jpg)
+
 ## Updates
 
 When the app opens it asks GitHub whether there's a newer release, and offers a link on the menu if there is. It sends nothing about you or your game, and if you're offline it says nothing.
@@ -97,7 +103,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 
 ## Test
 
-`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `smash` rams one of everything in the street (`PART=0`, `1` or `2`, or `N=car` for one thing). `sights` drives past every landmark (`PART=0`, `1` or `2` for a third of them). `south` drives the leg down to Dongara, `dongara` plays the park (`FAST=1`, `RUDE=1` or `RAM=1` for bad behaviour), `dongarasmash` runs into things there, `vicki` checks Ewald and Vicki, and `update` tests the check for a newer version. `seat` checks the driver's seat option and the crowning, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
+`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `smash` rams one of everything in the street (`PART=0`, `1` or `2`, or `N=car` for one thing). `sights` drives past every landmark (`PART=0`, `1` or `2` for a third of them). `south` drives the leg down to Dongara, `dongara` plays the park (`FAST=1`, `RUDE=1` or `RAM=1` for bad behaviour), `dongarasmash` runs into things there, `vicki` checks Ewald and Vicki, and `update` tests the check for a newer version. `pad` plays every stage with a pretend controller (`PART=menu`, `pack`, `hitch`, `drive`, `park`, `seat` or `maps` for one part). `seat` checks the driver's seat option and the crowning, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
 
 ## Where things are
 
@@ -106,6 +112,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 - `src/street.js`, `src/models/street.js`: the street in the hitching stage
 - `src/tourist.js`, `src/models/tourist.js`: the layout of the Dongara park, and everything and everyone in it
 - `src/models/couple.js`: Ewald, Vicki and the pretzels
+- `src/pad.js`: game controllers, including phones that mix up a PlayStation controller's buttons
 - `src/update.js`: the check for a newer release
 - `src/talk.js`: speech bubble placement, and Emily and Hannah in the back seat
 - `src/cab.js`: the driver's seat, its mirrors and the reversing camera
