@@ -107,8 +107,9 @@ export class Drive {
   nose(x = 0, y = 0.8, z = -2.6) { return this.G.shark.localToWorld(new THREE.Vector3(clamp(x, -1, 1), y, z)); }
   /** Hitting an animal: the heavier it is and the faster you're going, the worse for everybody. */
   strike(e, part) {
-    const G = this.G, M = this.mess, kmh = this.v / W * 3.6, x = clamp(e.d - this.d, -0.9, 0.9), bar = G.has('bullbar'), k = clamp(kmh / 95, 0.15, 1.3), big = e.type === 'cow', at = part ? G.bertie.localToWorld(new THREE.Vector3(Math.sign(x) * 1, 0.8, 3)) : this.nose(x, big ? 1.1 : 0.85); e.done = true; this.score(big ? -80 : -40, { roo: 'hit a roo', emu: 'hit an emu', cow: 'hit a cow' }[e.type]);
-    if (kmh < 14) { this.v = 0; this.hurt(1, 'Easy. Let it past', 'thud'); e.done = false; this.inv = 0.8; return; }
+    const G = this.G, M = this.mess, kmh = this.v / W * 3.6, x = clamp(e.d - this.d, -0.9, 0.9), bar = G.has('bullbar'), k = clamp(kmh / 95, 0.15, 1.3), big = e.type === 'cow', at = part ? G.bertie.localToWorld(new THREE.Vector3(Math.sign(x) * 1, 0.8, 3)) : this.nose(x, big ? 1.1 : 0.85);
+    if (kmh < 14) { this.v = 0; if (kmh > 3) { A.S.thud(); flash('Easy. Let it past', 'small', 900); } this.inv = 0.8; return; } // you'd all but stopped, so that's not your fault
+    e.done = true; this.score(big ? -80 : -40, { roo: 'hit a roo', emu: 'hit an emu', cow: 'hit a cow' }[e.type]);
     // it leaves at about the speed you arrived, off to whichever side it was on
     const side = Math.abs(x) > 0.15 ? Math.sign(x) : Math.random() > 0.5 ? 1 : -1, under = e.type === 'roo' && !part && Math.random() < 0.28; toss(e, this.v * (big ? 0.72 : under ? 0.45 : 0.9 + Math.random() * 0.25), under ? x * 0.5 : side * (big ? 2.2 : 3.5 + Math.random() * 4) * Math.min(1, k), under ? 0.4 : (big ? 2.4 : 4.6 + Math.random() * 3) * k); if (part) { e.rag.vs *= 0.5; e.rag.vd = side * 5; }
     M.puff(at, big ? 34 : 24, { col: 0x5c0b09, size: 0.26, grow: 1.1, life: 0.7, vel: [0, 2.2, 0], spread: 3.4, g: 6, drag: 1.5, a: 0.75 }); M.puff(at, 12, { col: e.type === 'emu' ? 0x54402f : big ? 0x8a4528 : 0x9b6a45, size: 0.13, grow: 0, life: 1.7, vel: [0, 3, 0], spread: 3.6, g: 1.5, drag: 1.7, a: 0.95 });
@@ -169,7 +170,7 @@ export class Drive {
   wrecked() {
     this.over = true; this.live = false; A.S.sad(); const from = this.cp, town = LEGS[legAt(from)].name, w = this.why;
     const T = w === 'truck' ? ['That was a road train', 'A hundred tonnes against four. All of you climbed out, somehow. Bertie and the Shark are going home on a tilt tray.'] : w === 'car' ? ['Head-on', 'Airbags, broken glass and a very long silence. Everyone walked away. Bertie and the Shark did not.'] : w === 'roll' ? ['Bertie\'s on his side', 'He swung, he tipped, and he took the ball with him. Everyone\'s fine. There are teaspoons across three shires.'] : ['Bertie\'s had it', pick(['The RAC bloke shook his head, then took a photo.', `You are now a tourist attraction near ${town}.`, 'There are teaspoons across three shires.'])];
-    setTimeout(() => card(`${stripes}<h2>${T[0]}</h2><p>${T[1]}</p>`, [[`Fix them up, go from ${town}`, () => { closeCard(); this.exit(); this.enter({ from: Math.max(from, 1) }); }, 1], ['Main menu', () => { closeCard(); this.G.go('menu'); }]], 'low'), 700);
+    this.G.later(700, () => card(`${stripes}<h2>${T[0]}</h2><p>${T[1]}</p>`, [[`Fix them up, go from ${town}`, () => { closeCard(); this.exit(); this.enter({ from: Math.max(from, 1) }); }, 1], ['Main menu', () => { closeCard(); this.G.go('menu'); }]], 'low'));
   }
   /** Another vehicle that's been hit: slides, spins, sometimes ends up on its side. */
   spinOut(e, dt) {
@@ -187,11 +188,13 @@ export class Drive {
       if (e.wr) this.spinOut(e, dt); else if (e.stop) e.vs -= clamp(e.vs, -11 * dt, 11 * dt);
       e.s += e.vs * dt; e.d += e.vd * dt; let y = e.y || 0, moving = true;
       if (e.type === 'roo') { moving = !e.wait; if (e.wait && gap < Math.max(22, this.v * e.trig) && gap > 0) { e.wait = false; e.vd = -Math.sign(e.d) * e.spd; } if (e.turny && !e.wait && !e.scared && Math.abs(e.d) < 1) { e.turny = false; e.vd *= -1; } if (!e.wait) e.yaw = Math.sign(e.vd) * Math.PI / 2; }
+      if (e.type === 'cow' && !e.done) { if (gap > 0 && gap < 26 && this.v < K(25)) e.off ||= e.d > 0 ? 1 : -1; if (e.off) { e.vd = Math.abs(e.d) < 7 ? e.off * 1.5 : 0; e.yaw = e.off * Math.PI / 2; } moving = !!e.vd; } // pull up and it'll wander off
       if (e.type === 'emu') { e.yaw = Math.atan2(e.vd, e.vs); if (e.d > -1 && !e.flip && gap < 30) { e.flip = 1; e.vd = Math.random() > 0.4 ? 3 : -2.4; } }
       if (e.type === 'galah') { if (e.wait && gap < this.v * 1.5 + 8) { if (!this.gal || this.t - this.gal > 2) { A.S.galah(); this.gal = this.t; } if (Math.random() < dt * 9) { e.wait = false; e.vd = (Math.random() - 0.3) * 9; e.vs = 6 + Math.random() * 9; e.vy = 4 + Math.random() * 3; } } if (!e.wait) { e.y += e.vy * dt; e.yaw = Math.atan2(e.vd, e.vs); } moving = !e.wait; }
       if (e.type === 'cam' && !e.done && gap < 4) { e.done = true; const k = this.v / W * 3.6; if (k > 114) { this.stats.fines++; this.score(-100, 'speeding fine'); A.S.camera(); $('#flashbulb').className = 'go'; setTimeout(() => { $('#flashbulb').className = ''; }, 250); } }
       if (e.type === 'car') {
         if (e.hoon && !e.wr) { const hog = this.d > -0.35; if (gap < -6 && hog && gap > -26) { e.vs = Math.min(e.vs, this.v + (gap < -13 ? 1 : -4)); if ((e.beep = (e.beep || 0) - dt) < 0) { e.beep = 2.2; A.S.horn(); } } else e.vs += clamp(K(146) - e.vs, -20 * dt, 9 * dt); if (gap > 17) e.d += (-LANE - e.d) * Math.min(1, dt * 1.2); }
+        if (!e.onc && !e.hoon && !e.wr && !e.stop && !e.done) { const room = -gap - e.hl - 9.3; e.v0 ??= e.vs; if (gap < 0 && Math.abs(e.d - this.d) < 2.3 && room < 30) e.vs = Math.min(e.v0, Math.max(0, this.v + (room - 5) * 1.3)); else if (gap < 0) e.vs = Math.min(e.v0, e.vs + 6 * dt); } // whoever's behind keeps their distance
         if (e.call && gap < 75) { e.call = false; this.radio('slow'); this.quietUntil = this.t + 9; }
         if (e.onc && !e.passed && !e.wr && !this.wk && gap < -4) { e.passed = true; if (e.kind === 'truck') { const push = 1 + (1 - this.pack); this.swv -= 0.55 * push; this.psi -= 0.02 * push; this.shake = Math.max(this.shake, 0.35); A.S.whoosh(); } else A.S.whoosh(); }
         if (!e.onc && !e.passed && !e.wr && !this.wk && gap < -(e.hl + 9)) { e.passed = true; this.score(e.kind === 'truck' ? 120 : 60, e.kind === 'truck' ? 'passed a road train' : 'overtook'); A.S.good(); }
@@ -201,7 +204,7 @@ export class Drive {
       if (e.wr && e.wr.roll) { const [r, u] = edge(e.wr.roll, e.hw), a = f.a + e.yaw; e.obj.position.x += Math.cos(a) * r; e.obj.position.z += Math.sin(a) * r; e.obj.position.y += u; }
       if (e.pick) { e.obj.rotation.y = e.t * 2.4; e.obj.position.y += Math.sin(e.t * 3) * 0.15; } if (e.obj.tick) e.obj.tick(e.type === 'roo' ? (e.wait ? e.t : e.t * 1.7) : e.type === 'emu' ? e.t * 2.2 : e.type === 'galah' ? (e.wait ? 0 : e.t * 5) : e.t, moving);
       if (!e.gone && !this.wk) { let part = -1; for (const [i, b] of [car, tr].entries()) if (Math.abs(e.s - b.s) < e.hl + b.hl && Math.abs(e.d - b.d) < (e.type === 'cow' ? 1.0 : e.hw) + b.hw && (e.y || 0) < 3 && !(e.pick && i)) { part = i; break; }
-        if (part >= 0) this.hit(e, part); else if (e.solid && !e.near && !e.done && gap < 2.6 && gap > -3 && !e.wait && Math.abs(e.d - this.d) < e.hw + 1.75 && !(e.type === 'car')) { e.near = true; this.stats.near++; this.score(40, 'near miss'); } }
+        if (part >= 0) this.hit(e, part); else if (this.v > K(40) && e.solid && !e.near && !e.done && gap < 2.6 && gap > -3 && !e.wait && Math.abs(e.d - this.d) < e.hw + 1.75 && !(e.type === 'car')) { e.near = true; this.stats.near++; this.score(40, 'near miss'); } }
       if (e.s < S - (e.hoon && !e.wr ? 130 : 45) || e.gone || e.s > S + 640 || (e.y > 40)) { this.scene.remove(e.obj); e.dead = true; }
     }
     this.ents = this.ents.filter(e => !e.dead);
@@ -274,11 +277,11 @@ export class Drive {
     if (this.S >= TRIP && !this.done) { this.done = true; this.live = false; this.finish(); }
   }
   finish() {
-    if (this.south) return this.dongara(); const s = this.stats, G = this.G; G.trip.cond = this.cond; G.trip.pts = this.pts; G.trip.stats = s; const el1 = G.honour('drive', true), paid = G.earn(Math.max(20, this.pts * 0.6 + this.cond * 2 - this.bill)); A.S.cheer(); const m = Math.floor(s.time / 60), ss = String(Math.floor(s.time % 60)).padStart(2, '0');
-    setTimeout(() => card(`${stripes}<h2>Kalbarri!</h2><div class="stats"><div><b>${Math.round(this.cond)}%</b>Bertie intact</div><div><b>${this.pts}</b>road points</div><div><b>${s.waves}</b>waves returned</div><div><b>${s.near}</b>near misses</div><div><b>${s.pies}</b>pies</div><div><b>${m}:${ss}</b>drive time</div></div><p>${s.fines ? `${s.fines} speeding fine${s.fines > 1 ? 's' : ''} in the mail. ` : ''}${this.bill >= 1 ? `The servos got $${Math.round(this.bill)} of it. ` : ''}<b>You earned $${paid}.</b> Now the hard bit. The blokes at the caravan park have seen you coming and pulled up chairs.</p>${el1}`, [['Face the blokes', () => { closeCard(); G.go('park'); }, 1]]), 1200);
+    if (this.south) return this.dongara(); const s = this.stats, G = this.G; G.trip.cond = this.cond; G.trip.pts = this.pts; G.trip.stats = s; G.keep('park'); const el1 = G.honour('drive', true), paid = G.earn(Math.max(20, this.pts * 0.6 + this.cond * 2 - this.bill)); A.S.cheer(); const m = Math.floor(s.time / 60), ss = String(Math.floor(s.time % 60)).padStart(2, '0');
+    G.later(1200, () => card(`${stripes}<h2>Kalbarri!</h2><div class="stats"><div><b>${Math.round(this.cond)}%</b>Bertie intact</div><div><b>${this.pts}</b>road points</div><div><b>${s.waves}</b>waves returned</div><div><b>${s.near}</b>near misses</div><div><b>${s.pies}</b>pies</div><div><b>${m}:${ss}</b>drive time</div></div><p>${s.fines ? `${s.fines} speeding fine${s.fines > 1 ? 's' : ''} in the mail. ` : ''}${this.bill >= 1 ? `The servos got $${Math.round(this.bill)} of it. ` : ''}<b>You earned $${paid}.</b> Now the hard bit. The blokes at the caravan park have seen you coming and pulled up chairs.</p>${el1}`, [['Face the blokes', () => { closeCard(); G.go('park'); }, 1]]));
   }
   dongara() {
-    const s = this.stats, G = this.G; G.trip.cond2 = this.cond; G.trip.pts2 = this.pts; G.trip.bent = !!(G.shark.bent || G.bertie.bent); const paid = G.earn(Math.max(20, this.pts * 0.6 + this.cond - this.bill)); A.S.cheer();
-    setTimeout(() => { if (G.cur !== this) return; card(`${stripes}<h2>Dongara!</h2><div class="stats"><div><b>${Math.round(this.cond)}%</b>Bertie intact</div><div><b>${this.pts}</b>road points</div><div><b>${s.waves}</b>waves returned</div><div><b>${s.near}</b>near misses</div></div><p>${s.fines ? `${s.fines} speeding fine${s.fines > 1 ? 's' : ''} in the mail. ` : ''}${this.bill >= 1 ? `The servo got $${Math.round(this.bill)} of it. ` : ''}<b>You earned $${paid}.</b> The blokes' chairs are already out. You can hear them from the highway.</p>`, [['Into the park', () => { closeCard(); G.go('dongara'); }, 1]]); }, 1200);
+    const s = this.stats, G = this.G; G.trip.cond2 = this.cond; G.trip.pts2 = this.pts; G.trip.bent = !!(G.shark.bent || G.bertie.bent); G.keep('dongara'); const paid = G.earn(Math.max(20, this.pts * 0.6 + this.cond - this.bill)); A.S.cheer();
+    G.later(1200, () => { card(`${stripes}<h2>Dongara!</h2><div class="stats"><div><b>${Math.round(this.cond)}%</b>Bertie intact</div><div><b>${this.pts}</b>road points</div><div><b>${s.waves}</b>waves returned</div><div><b>${s.near}</b>near misses</div></div><p>${s.fines ? `${s.fines} speeding fine${s.fines > 1 ? 's' : ''} in the mail. ` : ''}${this.bill >= 1 ? `The servo got $${Math.round(this.bill)} of it. ` : ''}<b>You earned $${paid}.</b> The blokes' chairs are already out. You can hear them from the highway.</p>`, [['Into the park', () => { closeCard(); G.go('dongara'); }, 1]]); });
   }
 }

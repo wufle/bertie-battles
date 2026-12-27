@@ -76,3 +76,4 @@ kbd{display:inline-block;min-width:24px;height:24px;padding:0 5px;border-radius:
 .wide .card{width:min(740px,95vw)}.withmap{display:flex;gap:18px;align-items:flex-start}.withmap svg{flex:none;height:min(238px,56vh)}
 .btn.hold{min-width:230px;background:linear-gradient(90deg,#2f7fd6 var(--p,0%),var(--orange) var(--p,0%));touch-action:none}.btn.hold.brim{box-shadow:inset -32px 0 0 rgba(255,255,255,.28),0 3px 0 rgba(43,26,18,.45)}.inseat .btn.hold{bottom:auto;top:46%}
 .pmap .job circle{fill:#c8324a;stroke:#fff;stroke-width:1.2}.pmap .job.yarn circle{fill:#2f7fd6}.pmap .job text{font-size:10px}.pmap .job.did circle{fill:var(--lime)}
+.menu .row.top{align-items:stretch}.menu .row.top .btn.big{font-size:25px;padding:8px 26px}.menu .row.top .btn:not(.primary){font-size:19px;padding:5px 16px;line-height:1.1}.menu .row.top small{display:block;font-size:14px;font-weight:600;opacity:.75}
