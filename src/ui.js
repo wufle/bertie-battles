@@ -1,10 +1,11 @@
 // DOM overlay helpers and touch controls.
+import { prefs } from './prefs.js';
 export const $ = s => document.querySelector(s);
 export const el = (tag, cls = '', html = '', parent) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; parent && parent.append(e); return e; };
 export const hud = () => $('#hud');
 export function clearHud() { hud().innerHTML = ''; hud().classList.remove('ended'); }
 export function onTap(e, f) { e.addEventListener('click', ev => { ev.stopPropagation(); f(ev); }); return e; }
-export const vibrate = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch { /* unsupported */ } };
+export const vibrate = ms => { try { prefs.buzz && navigator.vibrate && navigator.vibrate(ms); } catch { /* unsupported */ } };
 
 export const input = { steer: 0, go: false, brake: false, keys: {}, target: 0, pad: null, words: t => t, wantBrake: false, wantGo: false };
 addEventListener('keydown', e => { input.keys[e.key] = true; input.onKey && !e.repeat && input.onKey(e.key); if (/^Arrow| /.test(e.key) && document.activeElement?.tagName !== 'BUTTON') e.preventDefault(); });

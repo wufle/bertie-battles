@@ -1,4 +1,5 @@
 // All sound is synthesised, so the game ships without audio files.
+import { prefs } from './prefs.js';
 let ctx, master, music, sfx, eng, pet, petF, road, wind, engF, roadF, muted = false, noiseBuf;
 export function audioInit() {
   if (ctx) { ctx.resume(); return; }
@@ -20,7 +21,7 @@ export function drive(v, throttle, rough, petrol = 0) { // v in m/s
   eng.gain.setTargetAtTime(v > 0.2 ? 0.02 + throttle * 0.035 : 0, t, 0.15); road.gain.setTargetAtTime(Math.min(0.24, v * 0.0052) * (rough ? 2.2 : 1), t, 0.1); roadF.frequency.setTargetAtTime(rough ? 900 : 180 + v * 9, t, 0.1); wind.gain.setTargetAtTime(Math.min(0.05, v * v * 0.00003), t, 0.2);
 }
 export const quiet = () => drive(0, 0, false);
-export const musicVol = v => music && music.gain.setTargetAtTime(v, ctx.currentTime, 0.6);
+let level = 0; export const musicVol = (v = level) => { level = v; if (music) music.gain.setTargetAtTime(prefs.music ? v : 0, ctx.currentTime, prefs.music ? 0.6 : 0.1); };
 function tone(f, dur, { type = 'sine', vol = 0.2, to = f, at = 0, atk = 0.005 } = {}) { if (!ctx) return; const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(sfx); o.start(t); o.stop(t + dur + 0.05); }
 function hiss(dur, { f = 800, vol = 0.3, q = 0.8, to = f, at = 0, type = 'bandpass' } = {}) { if (!ctx) return; const t = ctx.currentTime + at, n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf; n.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); n.connect(b); b.connect(g); g.connect(sfx); n.start(t, Math.random()); n.stop(t + dur); }
 /**
@@ -49,7 +50,7 @@ export const S = {
   /** p: 0 to 1, how hard. Bang, then tearing metal, then bits landing. */
   impact: (p = 1) => { tone(74, 0.5 + p * 0.4, { vol: 0.5 + p * 0.4, to: 24, atk: 0.002 }); tone(148, 0.16, { type: 'square', vol: 0.16 * p, to: 40, atk: 0.002 }); hiss(0.09, { f: 3400, vol: 0.9 * p, q: 0.3 }); hiss(0.7 + p * 0.5, { f: 1100, to: 140, vol: 0.55 + p * 0.45, q: 0.4 }); for (let i = 0; i < 5 + p * 9; i++) { const at = 0.02 + Math.random() * 0.55 * (0.5 + p); hiss(0.05 + Math.random() * 0.12, { f: 500 + Math.random() * 2600, vol: 0.4 * p + 0.1, q: 3 + Math.random() * 5, at }); tone(190 + Math.random() * 520, 0.09, { type: 'sawtooth', vol: 0.045 * p, to: 120, at }); } },
   glass: (n = 14) => { hiss(0.22, { f: 5200, vol: 0.35, q: 0.7 }); for (let i = 0; i < n; i++) tone(2300 + Math.random() * 4200, 0.05 + Math.random() * 0.16, { type: 'triangle', vol: 0.035, at: 0.03 + Math.random() ** 2 * 1.1 }); },
-  meat: (p = 1) => { tone(92, 0.3, { vol: 0.75 * p, to: 30, atk: 0.002 }); hiss(0.16, { f: 340, to: 120, vol: 0.8 * p, q: 0.5 }); hiss(0.1, { f: 1500, vol: 0.3 * p, q: 1.2, at: 0.02 }); tone(230, 0.08, { type: 'square', vol: 0.06, to: 90, at: 0.015 }); },
+  meat: (p = 1) => { if (!prefs.gore) { S.boing(); return; } tone(92, 0.3, { vol: 0.75 * p, to: 30, atk: 0.002 }); hiss(0.16, { f: 340, to: 120, vol: 0.8 * p, q: 0.5 }); hiss(0.1, { f: 1500, vol: 0.3 * p, q: 1.2, at: 0.02 }); tone(230, 0.08, { type: 'square', vol: 0.06, to: 90, at: 0.015 }); },
   screech: (d = 1) => { for (const [f, k] of [[820, 0.05], [1190, 0.035], [1010, 0.03]]) tone(f * (0.95 + Math.random() * 0.1), d, { type: 'sawtooth', vol: k, to: f * 0.62, atk: 0.03 }); hiss(d, { f: 1500, to: 850, vol: 0.28, q: 3 }); },
   scrape: (d = 0.5) => { hiss(d, { f: 2300, to: 1300, vol: 0.4, q: 5 }); hiss(d, { f: 760, to: 420, vol: 0.35, q: 4 }); }, steam: () => hiss(2.6, { f: 5200, to: 3000, vol: 0.13, q: 0.5 }), stuck: () => ctx && honk([392, 494], { vol: 0.09 })(ctx.currentTime + 2.6),
   alarm: () => { for (const [f, at] of [[1180, 0], [880, 0.3]]) tone(f, 0.26, { type: 'square', vol: 0.03, at }); },

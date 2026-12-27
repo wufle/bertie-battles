@@ -1,4 +1,5 @@
 // The main event: Perth to Kalbarri with Bertie on the back, and later the run back down to Dongara.
+import { prefs } from './prefs.js';
 import { THREE, clamp, lerp, smooth, pick } from './lib.js';
 import * as P from './models/props.js';
 import { SHARK } from './models/shark.js';
@@ -112,9 +113,9 @@ export class Drive {
     e.done = true; this.score(big ? -80 : -40, { roo: 'hit a roo', emu: 'hit an emu', cow: 'hit a cow' }[e.type]);
     // it leaves at about the speed you arrived, off to whichever side it was on
     const side = Math.abs(x) > 0.15 ? Math.sign(x) : Math.random() > 0.5 ? 1 : -1, under = e.type === 'roo' && !part && Math.random() < 0.28; toss(e, this.v * (big ? 0.72 : under ? 0.45 : 0.9 + Math.random() * 0.25), under ? x * 0.5 : side * (big ? 2.2 : 3.5 + Math.random() * 4) * Math.min(1, k), under ? 0.4 : (big ? 2.4 : 4.6 + Math.random() * 3) * k); if (part) { e.rag.vs *= 0.5; e.rag.vd = side * 5; }
-    M.puff(at, big ? 34 : 24, { col: 0x5c0b09, size: 0.26, grow: 1.1, life: 0.7, vel: [0, 2.2, 0], spread: 3.4, g: 6, drag: 1.5, a: 0.75 }); M.puff(at, 12, { col: e.type === 'emu' ? 0x54402f : big ? 0x8a4528 : 0x9b6a45, size: 0.13, grow: 0, life: 1.7, vel: [0, 3, 0], spread: 3.6, g: 1.5, drag: 1.7, a: 0.95 });
+    if (prefs.gore) M.puff(at, big ? 34 : 24, { col: 0x5c0b09, size: 0.26, grow: 1.1, life: 0.7, vel: [0, 2.2, 0], spread: 3.4, g: 6, drag: 1.5, a: 0.75 }); M.puff(at, 12, { col: e.type === 'emu' ? 0x54402f : big ? 0x8a4528 : 0x9b6a45, size: 0.13, grow: 0, life: 1.7, vel: [0, 3, 0], spread: 3.6, g: 1.5, drag: 1.7, a: 0.95 });
     M.stain(e.s + 0.4, e.d, 1.5 + Math.random(), 2.4 + k * 2, 0); e.smear = 5; A.S.meat(big ? 1 : 0.85); if (k > 0.5) A.S.impact(big ? 0.8 : 0.35);
-    if (!part) { G.shark.gore.visible = true; const depth = (big ? 0.62 : 0.17) * k * (bar ? 0.4 : 1); dent(G.shark, [x, big ? 1.05 : 0.85, -2.7], big ? [1.3, 0.9, 1.7] : [0.65, 0.5, 0.8], [0, big ? 0.1 : -0.1, 1], depth); if (k > 0.45 && !bar) { M.glass(this.S + 2.6, this.d + x, 0.9, 10, { vs: this.v * 0.8 }); M.shards(this.S + 2.6, this.d + x, 0.8, 5, { vs: this.v * 0.8 }); A.S.glass(8); }
+    if (!part) { G.shark.gore.visible = !!prefs.gore; const depth = (big ? 0.62 : 0.17) * k * (bar ? 0.4 : 1); dent(G.shark, [x, big ? 1.05 : 0.85, -2.7], big ? [1.3, 0.9, 1.7] : [0.65, 0.5, 0.8], [0, big ? 0.1 : -0.1, 1], depth); if (k > 0.45 && !bar) { M.glass(this.S + 2.6, this.d + x, 0.9, 10, { vs: this.v * 0.8 }); M.shards(this.S + 2.6, this.d + x, 0.8, 5, { vs: this.v * 0.8 }); A.S.glass(8); }
       if ((big && k > 0.4) || (e.type === 'emu' && k > 0.8 && !bar)) this.crackUp(); }
     else dent(G.bertie, [side * 1.04, 0.9, 3], [0.5, 0.6, 0.8], [-side, 0, 0], 0.16 * k);
     if (under) { this.hop = 1; setTimeout(() => { if (this.G.cur === this) this.hop = 1; }, 150); }

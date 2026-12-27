@@ -18,7 +18,8 @@ import { Cab } from './cab.js';
 import { rigBoxes } from './talk.js';
 import * as A from './audio.js';
 import { Pad } from './pad.js';
-import { $, el, hud, clearHud, onTap, flash, card, closeCard, stripes, input } from './ui.js';
+import { prefs, setPref, SETTINGS } from './prefs.js';
+import { $, el, hud, clearHud, onTap, flash, card, closeCard, stripes, input, vibrate } from './ui.js';
 
 const DEBUG = /[?&]debug/.test(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('bertie.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bertie.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
@@ -33,9 +34,10 @@ class Menu {
     this.roo = P.makeRoo(); this.roo.position.set(-5.5, 0, 6); this.roo.rotation.y = -0.6; s.add(this.roo); this.ref = new THREE.Vector3();
   }
   enter() {
-    const G = this.G; G.solo = false; G.trip = {}; mend(G.shark); mend(G.bertie); G.bertie.setCamp(0); G.shark.position.set(0, 0, -SHARK.ballZ - 0.6); G.shark.rotation.set(0, 0, 0); G.bertie.position.set(0, 0, -0.6); G.bertie.rotation.set(0, 0, 0); G.shark.brakeMat.emissiveIntensity = 0.7; this.scene.add(G.shark, G.bertie); A.musicVol(0.5); clearHud(); input.onKey = null;
+    const G = this.G; G.solo = false; G.trip = {}; mend(G.shark); mend(G.bertie); G.bertie.setCamp(0); G.shark.position.set(0, 0, -SHARK.ballZ - 0.6); G.shark.rotation.set(0, 0, 0); G.bertie.position.set(0, 0, -0.6); G.bertie.rotation.set(0, 0, 0); G.shark.brakeMat.emissiveIntensity = 0.7; this.scene.add(G.shark, G.bertie); A.musicVol(0.5); clearHud(); $('#flash').className = ''; input.onKey = null;
     const h = el('div', 'menu', `<h1><span>Bertie</span><span>Battles</span></h1>${stripes}<p class="tag">Roos don&#39;t indicate.${G.king ? `<b class="title">${CROWN}Caravan Park King</b>` : ''}</p>`, hud()); const go = (f, solo) => () => { A.audioInit(); A.S.tap(); G.solo = solo; G.trip = solo ? { pack: 0.75, scope: true } : {}; G.go(f); };
     const top = el('div', 'row top', '', h); onTap(el('button', 'btn primary big', 'Start the trip', top), go('pack', false)); const row = el('div', 'row', '', h), sv = store.get('save', null); if (sv && LEFT[sv.name]) onTap(el('button', 'btn big', `Carry on<small>${LEFT[sv.name]}</small>`, top), () => { A.audioInit(); A.S.tap(); G.solo = false; G.trip = sv.trip || {}; G.go(sv.name); }); onTap(el('button', 'btn', 'Just pack', row), go('pack', true)); onTap(el('button', 'btn', 'Just hitch', row), go('hitch', true)); onTap(el('button', 'btn', 'Just drive', row), () => { go('drive', true)(); G.trip = { pack: 0.75, scope: true, just: true }; G.solo = false; }); onTap(el('button', 'btn', 'Just park', row), go('park', true)); onTap(el('button', 'btn', 'Just Dongara', row), () => { go('south', true)(); G.trip = { pack: 0.75, scope: true }; }); const r2 = el('div', 'row', '', h); onTap(el('button', 'btn shedbtn', `The Shed <b>$${G.cash}</b>`, r2), () => { A.audioInit(); A.S.tap(); this.shed(); }); const seat = onTap(el('button', 'btn shedbtn seatbtn', '', r2), () => { A.audioInit(); A.S.tap(); if (G.seat) { G.setSeat(false); tag(); } else this.pitch(tag); }); const tag = () => { seat.innerHTML = `Driver's seat <b>${G.seat ? 'on' : 'off'}</b>`; seat.classList.toggle('on', G.seat); }; tag();
+    r2.classList.add('kit'); onTap(el('button', 'btn shedbtn', 'Settings', r2), () => { A.audioInit(); A.S.tap(); this.settings(); });
     const b = store.get('trip', 0); if (b) el('p', 'note', `Best trip: ${b}`, h); const snd = onTap(el('button', 'ic snd', '', hud()), () => { A.audioInit(); A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); lab(); }); const lab = () => { snd.textContent = A.isMuted() ? 'Sound off' : 'Sound on'; }; lab(); this.news(); G.pad?.menuTag();
   }
   /** A newer version turned up on GitHub: say so, quietly, on the menu. */
@@ -55,6 +57,24 @@ class Menu {
     }
     onTap(el('button', 'btn sback', 'Back', h), () => { A.S.tap(); this.sel = null; G.fit(); this.exit(); this.enter(); });
     const own = this.sel && G.own.includes(sel); G.fit(this.sel && !own ? sel : null); G.bertie.setCamp(this.sel?.camp ? 1 : 0); this.inShed = true;
+  }
+  /** Settings: tap a row to change it. */
+  settings() {
+    if (!this.inShed) this.G.pad.idx.shed = 0; const y = $('.slist')?.scrollTop || 0; clearHud(); input.onKey = null; const h = hud(), w = el('div', 'shed prefs', `<div class="shead"><h2>Settings</h2></div>${stripes}`, h), list = el('div', 'slist', '', w); this.sel = null; this.inShed = true;
+    const row = (name, does, label, cls, f) => { const r = onTap(el('div', 'mod', `<div class="minfo"><b>${name}</b><span>${does}</span></div>`, list), f), k = el('button', 'btn mbuy mset ' + cls, label, r); k.setAttribute('aria-label', `${name}, ${label}`); };
+    for (const [id, name, does, opts] of SETTINGS) {
+      const v = id === 'sound' ? +!A.isMuted() : prefs[id];
+      row(name, does[v], opts[v], v ? 'fitted' : '', () => { const n = (v + 1) % opts.length; if (id === 'sound') { A.setMuted(!n); store.set('mute', !n); } else setPref(id, n); if (id === 'music') A.musicVol(); if (id === 'buzz') vibrate(60); A.S.tap(); this.settings(); });
+    }
+    row('Reset progress', 'Start again from nothing. Your settings stay.', 'Reset', 'wipe', () => { A.S.tap(); this.reset(); });
+    onTap(el('button', 'btn sback', 'Back', h), () => { A.S.tap(); this.back(); }); list.scrollTop = y;
+  }
+  /** Asks twice, then forgets everything but the settings. */
+  reset() {
+    const G = this.G, keep = ['Keep it all', () => { closeCard(); A.S.tap(); }, 1], bests = [['trip', 'trip'], ['park', 'park'], ['dongara', 'Dongara']].filter(([k]) => store.get(k, 0)), won = G.won.length;
+    const lose = [`$${G.cash} in the kitty`, G.own.length ? `${G.own.length} upgrade${G.own.length > 1 ? 's' : ''} from the Shed` : '', bests.length ? `Your best score${bests.length > 1 ? 's' : ''} (${bests.map(([k, n]) => `${n} ${store.get(k, 0)}`).join(', ')})` : '', store.get('save', null) ? 'The trip you left part way' : '', G.king ? 'The Caravan Park King crown' : won ? `${won} of 3 driver's seat wins` : ''].filter(Boolean);
+    const last = () => card(`${stripes}<h2>Dead set?</h2><p>There's no getting it back. Not even Kev can fix this one.</p>`, [keep, ['Yep, wipe the lot', () => { closeCard(); G.forget(); A.S.sad(); this.settings(); card(`${stripes}<h2>Clean slate</h2><p>Back to square one. Bertie doesn't mind.</p>`, [['Righto', () => { closeCard(); A.S.tap(); }, 1]]); }]]);
+    card(`${stripes}<h2>Reset progress?</h2><p>You'll lose:</p><ul class="lose">${lose.map(l => `<li>${l}</li>`).join('')}</ul>`, [keep, ['Reset it', last]]);
   }
   back() { if (!this.inShed) return false; G.fit(); this.exit(); this.enter(); return true; }
   exit() { this.inShed = false; this.sel = null; this.scene.remove(this.G.shark, this.G.bertie); clearHud(); }
@@ -94,6 +114,8 @@ const G = { renderer, version: VERSION, weak: 0, trip: {}, solo: false, scenes: 
   best(k, v) { const b = Math.max(v, store.get(k, 0)); store.set(k, b); return b; },
   /** Do f in ms, but only if this go at the stage is still on, and never while something's covering the screen. */
   later(ms, f) { const run = G.run, t = () => { if (G.run !== run) return; if (G.paused || G.pad?.open || document.hidden) setTimeout(t, 150); else f(); }; setTimeout(t, ms); }, run: 0,
+  /** Forget everything that's been earned. Settings, mirror positions and the controller's setup stay. */
+  forget() { for (const [k, v] of Object.entries({ cash: 0, own: [], off: [], seat: false, elite: [], crowned: false, save: null, trip: 0, park: 0, dongara: 0 })) store.set(k, v); G.cash = 0; G.own = []; G.off = []; G.won = []; G.seat = G.rode = false; G.trip = {}; G.fit(); },
   /** Remember how far the trip has got, so it can be carried on from the menu. */
   keep(name) { if (!G.solo && !G.trip.just) store.set('save', { name, trip: G.trip }); },
   /** Scrap this go and have another: from the last town if you're on the road. */

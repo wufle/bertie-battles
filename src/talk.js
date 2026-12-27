@@ -1,4 +1,5 @@
 // Speech: bubbles that never cover the car, the van or the controls, and the two in the back seat.
+import { prefs } from './prefs.js';
 import { THREE, clamp, pick } from './lib.js';
 import { SHARK } from './models/shark.js';
 import { SEATS } from './cabin.js';
@@ -54,17 +55,17 @@ const GIRLS = [['Emily', 'em', face('#7a4a2a', '#f6c544', true)], ['Hannah', 'ha
 
 /** Emily and Hannah. While they're going the view shakes and the wheel tugs; the button settles them, for a while. */
 export class Kids {
-  constructor(G, where, first = 9) { this.G = G; this.lines = [...YELL[where], ...YELL.any]; this.t = 0; this.next = first; this.on = 0; this.k = 0; this.said = []; this.el = el('div', 'bubble kid', '', hud()); this.haze = el('div', 'haze', '', hud()); this.btn = onTap(el('button', 'settle', 'Settle, you two!', hud()), () => this.settle()); this.at = new THREE.Vector3(); }
+  constructor(G, where, first = 9) { this.G = G; this.lines = [...YELL[where], ...YELL.any]; this.t = 0; this.next = first * (prefs.girls > 1 ? 0.5 : 1); this.on = 0; this.k = 0; this.said = []; this.el = el('div', 'bubble kid', '', hud()); this.haze = el('div', 'haze', '', hud()); this.btn = onTap(el('button', 'settle', 'Settle, you two!', hud()), () => this.settle()); this.at = new THREE.Vector3(); }
   get bubble() { const s = this.G.sat && SEATS[this.who]; this.G.shark.localToWorld(s ? this.at.set(s[0], s[1] + 0.17, s[2]) : this.at.set(0, 1.7, 0.5)); return { el: this.el, on: this.el.classList.contains('show'), at: this.at }; }
   speak(first) { const i = this.who = first ? Math.floor(Math.random() * 2) : 1 - this.who, pool = first ? this.lines.filter(q => !this.said.includes(q)) : BACK, line = pick(pool.length ? pool : this.lines); if (first) this.said = [...this.said, line].slice(-6); const [name, cls, svg] = GIRLS[i]; this.el.className = `bubble kid ${cls}`; this.el.innerHTML = `${svg}<div><b>${name}</b>${line}</div>`; void this.el.offsetWidth; this.el.classList.add('show'); this.till = this.t + 1.9; this.again = this.t + 2.1; A.S.kid(i); }
   /** One line about something that's just happened, without setting them off. */
   remark(line) { if (this.on) return; this.speak(true); const b = this.el.querySelector('b'); while (b.nextSibling) b.nextSibling.remove(); b.after(line); this.till = this.t + 2.6; }
   start() { this.on = 1; this.end = this.t + 7.5; this.btn.classList.add('show'); this.speak(true); vibrate(30); }
   settle() { if (!this.on) return; this.stop(38 + Math.random() * 20); flash(`<small>"${pick(HUSH)}"</small>`, 'walk', 1300); A.S.tap(); }
-  stop(gap) { this.on = 0; this.next = this.t + gap; this.till = 0; this.btn.classList.remove('show'); }
+  stop(gap) { this.on = 0; this.next = this.t + gap * (prefs.girls > 1 ? 0.35 : 1); this.till = 0; this.btn.classList.remove('show'); }
   /** Returns how far to tug the steering, -1 to 1. */
   update(dt, live, calm = false) {
-    this.t += dt; if (!live) { if (this.on) this.stop(16); } else if (!this.on) { if (this.t > this.next && !calm) this.start(); } else { if (this.t > this.again) this.speak(false); if (this.t > this.end) this.stop(28 + Math.random() * 13); }
+    this.t += dt; if (!live) { if (this.on) this.stop(16); } else if (!this.on) { if (prefs.girls && this.t > this.next && !calm) this.start(); } else { if (this.t > this.again) this.speak(false); if (this.t > this.end) this.stop(28 + Math.random() * 13); }
     const want = this.on ? clamp(0.45 + (this.t - this.end + 7.5) * 0.12, 0, 1) : 0; this.k += clamp(want - this.k, -dt * 2.2, dt * 1.2); if (this.t > this.till) this.el.classList.remove('show'); this.haze.style.opacity = this.k * 0.8; return Math.sin(this.t * 2.1) * 0.09 * this.k;
   }
   /** Call after the camera is aimed. size: metres of sway at full noise. */

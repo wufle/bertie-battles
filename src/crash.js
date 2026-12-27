@@ -1,4 +1,5 @@
 // Crashes: bent panels, flying bits, skid marks, smoke, and what the rig does once the driver has lost it.
+import { prefs } from './prefs.js';
 import { THREE, clamp, lerp, smooth, tex, rng } from './lib.js';
 
 const v = new THREE.Vector3(), v2 = new THREE.Vector3(), m4 = new THREE.Matrix4(), inv = new THREE.Matrix4(), q4 = new THREE.Quaternion(), eu = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), HIDE = new THREE.Matrix4().makeScale(0, 0, 0), R = (a = 1) => (Math.random() - 0.5) * 2 * a;
@@ -63,7 +64,7 @@ export class Mess {
   glass(s, d, y, n, o = {}) { this.shards(s, d, y, n, { col: [0xd7ecf2, 0xa9ccd6, 0xf4fbff], size: 0.075, up: 5, ...o }); }
   lay(s, d) { const f = this.road.at(s, d, this.o); return Math.abs(d) > 4.8 ? Math.max(this.road.land(s, d), f.y - 1) : f.y; }
   skid(s, d, yaw, w = 0.26, l = 0.5) { const y = this.lay(s, d), f = this.o, k = this.si = (this.si + 1) % NS; this.skids.setMatrixAt(k, m4.compose(v.set(f.x, y + 0.025, f.z), q4.setFromEuler(eu.set(f.pitch, -(f.a + yaw), 0, 'YXZ')), v2.set(w, 1, l))); this.skids.instanceMatrix.needsUpdate = true; }
-  stain(s, d, w, l, yaw = 0) { const y = this.lay(s, d), f = this.o, m = this.stains[this.di = (this.di + 1) % ND]; m.visible = true; m.at = s; m.position.set(f.x, y + 0.03 + this.di * 0.0012, f.z); m.rotation.set(f.pitch, -(f.a + yaw), 0, 'YXZ'); m.scale.set(w, 1, l); }
+  stain(s, d, w, l, yaw = 0) { if (!prefs.gore) return; const y = this.lay(s, d), f = this.o, m = this.stains[this.di = (this.di + 1) % ND]; m.visible = true; m.at = s; m.position.set(f.x, y + 0.03 + this.di * 0.0012, f.z); m.rotation.set(f.pitch, -(f.a + yaw), 0, 'YXZ'); m.scale.set(w, 1, l); }
   update(dt, S, px) {
     const P = this.g.attributes.position.array, T = this.g.attributes.tint.array, Z = this.g.attributes.size.array; this.points.material.uniforms.px.value = px;
     for (let i = 0; i < NP; i++) { const q = this.p[i]; if (q.t <= 0) { T[i * 4 + 3] = 0; continue; } q.t -= dt / q.life; const k = Math.exp(-q.drag * dt); q.vx *= k; q.vz *= k; q.vy = q.vy * k - q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.s = Math.max(0.02, q.s + q.grow * dt); P[i * 3] = q.x; P[i * 3 + 1] = q.y; P[i * 3 + 2] = q.z; Z[i] = q.s; T[i * 4] = q.c.r * q.k; T[i * 4 + 1] = q.c.g * q.k; T[i * 4 + 2] = q.c.b * q.k; T[i * 4 + 3] = q.a * clamp(q.t * 1.6, 0, 1); }

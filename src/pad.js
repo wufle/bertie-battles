@@ -69,7 +69,7 @@ export class Pad {
   close() { this.open = false; $('#pad')?.remove(); this.mark(null); }
   choose(m) { this.asked = true; this.mode = m; this.close(); A.audioInit(); A.S.tap(); this.show(m === 'pad'); this.menuTag(); }
   /** The menu gets a Controller button while one is connected. */
-  menuTag() { const r = document.querySelectorAll('.menu .row')[1]; let b = $('.padbtn'); if (!r || !this.dev.size || !this.asked) { b?.remove(); return; } if (!b) { b = el('button', 'btn shedbtn padbtn', '', r); b.addEventListener('click', () => this.ask()); } b.innerHTML = `Controller <b>${this.live ? 'on' : 'off'}</b>`; }
+  menuTag() { const r = $('.menu .kit'); let b = $('.padbtn'); if (!r || !this.dev.size || !this.asked) { b?.remove(); return; } if (!b) { b = el('button', 'btn shedbtn padbtn', '', r); b.addEventListener('click', () => this.ask()); } b.innerHTML = `Controller <b>${this.live ? 'on' : 'off'}</b>`; }
 
   // ---- reading
   read() {
