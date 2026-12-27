@@ -84,3 +84,5 @@ kbd{display:inline-block;min-width:24px;height:24px;padding:0 5px;border-radius:
 .menu .row.top{align-items:stretch}.menu .row.top .btn.big{font-size:25px;padding:8px 26px}.menu .row.top .btn:not(.primary){font-size:19px;padding:5px 16px;line-height:1.1}.menu .row.top small{display:block;font-size:14px;font-weight:600;opacity:.75}
 .mset{width:104px}.mset.wipe{background:var(--red);color:#fff}.shed .mod>div.minfo{cursor:pointer}.lose{margin:0 0 10px;padding-left:22px;font-size:17px;line-height:1.35}
 .prefs .mod{padding:4px 12px 5px 16px}.prefs .mset{min-height:42px;padding:6px}
+/* the camera's off round the park with one of Ewald's yarns: leave the pedals and the words */
+.slider,.act,.lookback,.cond,.topbar>.chip{transition:opacity .3s}.montage .slider,.montage .act,.montage .lookback,.montage .cond,.montage .topbar>.chip,.montage .bubble{opacity:0!important;pointer-events:none}.montage .pedal{opacity:.5}.montage .viewbtn{visibility:hidden}

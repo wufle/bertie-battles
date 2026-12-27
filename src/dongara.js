@@ -11,6 +11,7 @@ import { Sky } from './world.js';
 import * as A from './audio.js';
 import { Breaker, contact, list } from './break.js';
 import { mend } from './crash.js';
+import { Montage } from './montage.js';
 import { Kids, placeBubbles } from './talk.js';
 import { el, hud, clearHud, onTap, controls, flash, card, closeCard, vibrate, stripes, input } from './ui.js';
 
@@ -57,7 +58,7 @@ const YARNS = [
   ['Hammered in forty pegs before the big blow...', '...wind hits, nothing moves, I\'m stoked...', '...next morning, I go to drive off.', 'Took the whole site with me.'],
 ];
 /** Seconds to leave a line up: long enough to read it without hurrying. */
-const readFor = line => 2 + line.length * 0.062;
+const readFor = line => Math.max(2 + line.length * 0.062, 1.9 + line.split(' ').length * 0.32);
 /** Seconds spent looking at Site 30, then flying back to the gate, before the first drive. */
 const TOURLEN = 6;
 const ROADS = [MAIN, RING, EXIT].map(p => new Track(p)), offRoad = (x, z) => Math.min(...ROADS.map(t => { const [a, b] = t.at(t.near(x, z)); return Math.hypot(x - a, z - b); })) - WIDE / 2; // metres from the edge of the tar
@@ -69,7 +70,7 @@ const splat = (() => { let t; return () => t ||= tex(256, 256, (c, w) => { c.cle
 const mid = new THREE.Vector3();
 export class Dongara {
   constructor(G) {
-    this.G = G; const s = this.scene = new THREE.Scene(); this.sky = new Sky(s, G.renderer, { shadow: 16, far: 260 }); this.sky.set('arvo'); this.cam = new THREE.PerspectiveCamera(50, 1, 0.5, 900);
+    this.G = G; const s = this.scene = new THREE.Scene(); this.mont = new Montage(this); this.sky = new Sky(s, G.renderer, { shadow: 16, far: 260 }); this.sky.set('arvo'); this.cam = new THREE.PerspectiveCamera(50, 1, 0.5, 900);
     const { street, bag } = buildPark(s); layGround(s); this.bag = bag;
     // someone still packing up on our site
     const v = P.makeModernVan(0x9c5a3a), u = P.makeCar('wagon', 0xc9b27c); v.position.set(SITE.x + 0.4, 0, SITE.z); v.rotation.y = Math.PI / 2; u.position.set(4.6, 0, SITE.z); u.rotation.y = Math.PI / 2; s.add(v, u); this.packer = [{ x: v.position.x, z: SITE.z, hx: 1.25, hz: 3.15, a: -Math.PI / 2, name: 'a caravan', k: 'van', obj: v }, { x: 4.6, z: SITE.z, hx: 0.98, hz: 2.45, a: -Math.PI / 2, name: 'a parked car', k: 'car', obj: u }]; street.obs.push(...this.packer);
@@ -108,14 +109,14 @@ export class Dongara {
   }
   start() { this.intro = 0; this.live = true; this.catchphrase(); this.kids.next = this.kids.t + 24; }
   seats(on) { for (const g of this.G.cab.girls) g.visible = on; }
-  exit() { this.seats(true); this.scene.remove(this.G.shark, this.G.bertie); A.hornUp(); A.quiet(); clearHud(); }
+  exit() { this.mont.stop(); this.seats(true); this.scene.remove(this.G.shark, this.G.bertie); A.hornUp(); A.quiet(); clearHud(); }
   ui() {
     clearHud(); this.ctl = controls({ go: 'DRIVE', brake: 'REVERSE' }); const h = hud(); const top = el('div', 'topbar', '', h); this.uPat = el('div', 'cond', '<b>Park peace</b><div class="bar"><i></i></div><b class="rigb">Shark and Bertie</b><div class="bar rigbar"><i></i></div>', top); this.uInfo = el('div', 'chip', '', top); const r = el('div', 'tr', '', top);
     onTap(el('button', 'ic viewbtn', 'View', r), () => { this.view = (this.view + 1) % 3; A.S.tap(); }); onTap(el('button', 'ic', 'II', r), () => this.G.pause());
     const horn = el('button', 'act horn', 'TOOT', h); horn.addEventListener('pointerdown', e => { e.preventDefault(); try { horn.setPointerCapture(e.pointerId); } catch { /* synthetic */ } this.toot(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) horn.addEventListener(k, A.hornUp); horn.addEventListener('contextmenu', e => e.preventDefault());
     this.bubs = [0, 1].map(() => ({ el: el('div', 'bubble', '', h), t: 0, who: null })); this.kids = new Kids(this.G, 'dongara', 1e3); this.uPark = onTap(el('button', 'btn primary park', 'Handbrake on', h), () => this.win()); this.uPark.style.display = 'none'; this.uJob = onTap(el('button', 'btn primary park tell', '', h), () => this.spin()); this.uJob.style.display = 'none'; this.uYarn = el('div', 'yarn', '<b>Ewald</b><u></u><span></span>', h); input.onKey = k => { if (k === 'v') this.view = (this.view + 1) % 3; if (k === 'h') { this.toot(); setTimeout(A.hornUp, 300); } if (k === 'Enter') this.win(); }; this.up = this.urig = this.ui2 = null; if (this.G.rode) this.G.cab.ui('yard');
   }
-  get inSeat() { return this.G.rode && !this.end && !(this.intro > 0); }
+  get inSeat() { return this.mont.on ? this.mont.seat : this.G.rode && !this.end && !(this.intro > 0); }
   get rear() { return this.phase === 2; }
   // ---------------------------------------------------------------- talk
   /** Two bubbles at a time at most. force: butt in over whoever's talking. */
@@ -289,7 +290,7 @@ export class Dongara {
   // ---------------------------------------------------------------- frame
   update(dt) {
     if (!this.live && !this.end && !(this.intro > 0)) dt = 0; // nobody sets off till you've read the card
-    this.t += dt; const c = { ...(this.G.auto ? this.G.auto(this) : this.ctl.tick(dt, 7)) }; if (this.G.auto) this.ctl.tick(dt, 7); if (this.intro > 0 && ((this.intro -= dt) <= 0 || c.go || c.brake || this.skip)) { if (this.intro > 0) this.pp = null; this.start(); } const on = this.live && !this.end, r = this.r, old = { ...r }; c.steer = clamp(c.steer + this.kids.update(dt, on, this.pump), -1, 1);
+    this.t += dt; const c = { ...(this.G.auto ? this.G.auto(this) : this.ctl.tick(dt, 7)) }; if (this.G.auto) this.ctl.tick(dt, 7); if (this.intro > 0 && ((this.intro -= dt) <= 0 || c.go || c.brake || this.skip)) { if (this.intro > 0) this.pp = null; this.start(); } const on = this.live && !this.end, r = this.r, old = { ...r }; if (this.pump && this.beat && (c.go || c.brake)) this.cutOff(); c.steer = clamp(c.steer + this.kids.update(dt, on, this.pump), -1, 1);
     // rolls along when you lift off, so walking pace is easy to hold; creeps past the limit if you keep your foot in
     const heap = on && Math.abs(this.v) > 0.05 && this.brk.over(this.B), top = heap ? 0.8 : 9; let acc; if (on && c.go) acc = c.gas === undefined || this.v < -0.05 ? (this.v < 2.1 ? 2.6 : 0.75) : this.v < 0.4 + 4.6 * c.gas ** 1.3 ? (this.v < 2.1 ? 0.7 : 0.45) : -0.6; /* a trigger: how far it's pulled sets the pace */ else if (on && c.brake) acc = this.v > 0.1 ? -5 : -2.6; else acc = this.v > 1.2 ? -0.45 : this.v > 0 ? -2.4 : this.v < 0 ? 4 : 0; const lo = on && c.brake ? (this.v > 0.1 ? 0 : -1.7) : Math.min(this.v, 0), hi = !on ? Math.max(0, this.v) : acc > 0 && this.v < 0 && !c.go ? 0 : 5; this.v = clamp(clamp(this.v + (on ? acc : -Math.sign(this.v) * 5) * dt, on ? lo : -9, on ? hi : 9), -top, top); if (!on && Math.abs(this.v) < 0.2) this.v = 0;
     const rev = this.v < -0.02 || (c.brake && this.v < 0.3); this.st += clamp(c.steer * MAXS - this.st, -dt * 2.6, dt * 2.6); if (Math.abs(this.v) > 0.004) rigStep(r, this.v, this.st, dt); this.cool -= dt; this.boo = Math.max(0, this.boo - dt * 0.13);
@@ -300,7 +301,7 @@ export class Dongara {
     this.brk.update(dt, this.G.renderer.domElement.height / (2 * Math.tan(this.cam.fov * Math.PI / 360))); if (this.rig < 45 && Math.random() < dt * (this.rig < 20 ? 14 : 6)) this.steam(1); this.hud(); A.drive(Math.abs(this.v) * 1.4, on && (c.go || c.brake) ? 0.6 : 0, false); if (rev && on && Math.floor(this.t * 1.6) !== this.bp) { this.bp = Math.floor(this.t * 1.6); A.S.beep(); }
     if (this.end === 1) { this.endT += dt; if (this.endT > 0.8 && this.camp < 1) { if (!this.camp) A.S.ratchet(); this.camp = Math.min(1, this.camp + dt * 0.55); this.G.bertie.setCamp(this.camp); } }
     this.rv += clamp((on && rev ? 1 : 0) - this.rv, -dt * 1.2, dt * 1.2); this.camera(Math.min(1, dt * 3)); this.kids.shake(this.cam, 0.16); if (this.jar > 0) { this.jar = Math.max(0, this.jar - dt * 2.4); const k = this.jar * this.jar * (this.inSeat ? 0.05 : 0.22); this.cam.position.x += Math.sin(this.t * 71) * k; this.cam.position.y += Math.sin(this.t * 83) * k; }
-    for (const b of this.bubs) { b.t -= dt; if (b.t <= 0) b.el.classList.remove('show'); } placeBubbles(this.G, this.cam, [...this.bubs.map(b => ({ el: b.el, on: b.t > 0, who: b.who, at: b.who && this.at(b.who) })), this.kids.bubble]); this.sky.follow(new THREE.Vector3((r.x + this.B[1].x) / 2, 0, (r.z + this.B[1].z) / 2), this.cam);
+    for (const b of this.bubs) { b.t -= dt; if (b.t <= 0) b.el.classList.remove('show'); } placeBubbles(this.G, this.cam, [...this.bubs.map(b => ({ el: b.el, on: b.t > 0, who: b.who, at: b.who && this.at(b.who) })), this.kids.bubble]); this.sky.follow(this.mont.on ? this.mont.focus : new THREE.Vector3((r.x + this.B[1].x) / 2, 0, (r.z + this.B[1].z) / 2), this.cam);
   }
   /** Down the road, round the loop, then the site. */
   stages() {
@@ -321,18 +322,20 @@ export class Dongara {
     this.atJob = at; if (this.remind && T > this.remind && !this.jobs[0].done) { this.remind = 0; this.fam[0].g.position.copy(this.G.shark.position); this.talk(this.fam[0].g, 't_owe', 1); }
     const u = this.uJob, ready = at?.id === 'yarn' && e.mode === 'yarn'; this.outAt = at?.id === 'pay' ? this.outAt + dt : 0; if (this.outAt > 0.5) { this.outAt = 0; this.letOut(at); return; }
     if (!at && this.still > 1.2 && T > this.hint) { const j = this.jobs.find(j => !j.done && !j.missed), left = j && j.s - this.prog; if (j && left > 2 && left < 26) { this.hint = T + 6; flash(`<small>${j.on}</small>`, 'small', 1800); } }
-    if (!ready) { if (this.pump && !at) { this.hush(); flash('<small>Ewald hadn\'t finished.</small>', 'small', 1500); } u.style.display = 'none'; return; }
+    if (!ready) { if (this.pump && !at) this.cutOff(); u.style.display = 'none'; return; }
     if (this.pump && T > this.nextLine) { if (this.beat < this.yarn.length) this.line(this.yarn[this.beat++]); else this.told(at); }
     u.style.display = this.pump || T < this.askAt ? 'none' : ''; const t = at.ask[at.done ? 1 : 0]; if (u.t !== t) u.textContent = u.t = t;
   }
   /** One press and Ewald's away. Every yarn gets a go before any comes round again. */
   spin() {
     if (this.pump || this.jobs[1] !== this.atJob) return; if (!this.deck?.length) { this.deck = [...YARNS].sort(() => Math.random() - 0.5); if (this.deck.length > 1 && this.deck.at(-1) === this.lastYarn) this.deck.reverse(); }
-    this.lastYarn = this.deck.pop(); this.yarn = [...this.lastYarn, SAY.ewald[this.en++ % 2]]; this.beat = 0; this.nextLine = 0; this.pump = true; for (const b of this.bubs) b.t = 0; flash('', '', 1); this.uYarn.querySelector('u').innerHTML = this.yarn.map(() => '<i></i>').join(''); A.S.tap(); vibrate(15);
+    this.lastYarn = this.deck.pop(); this.yarn = [...this.lastYarn, SAY.ewald[this.en++ % 2]]; this.beat = 0; this.nextLine = 0; this.pump = true; this.mont.start(); if (this.kids.on) this.kids.stop(25); for (const b of this.bubs) b.t = 0; flash('', '', 1); this.uYarn.querySelector('u').innerHTML = this.yarn.map(() => '<i></i>').join(''); A.S.tap(); vibrate(15);
   }
   /** Ewald's yarns have a spot of their own on the screen, so the words stay put while you read. */
-  line(t) { this.uYarn.lastChild.textContent = t; this.uYarn.classList.add('show'); this.uYarn.querySelectorAll('u i').forEach((d, i) => d.classList.toggle('on', i < this.beat)); this.nextLine = this.t + readFor(t); }
-  hush() { this.pump = false; this.uYarn?.classList.remove('show'); this.ewaldAt = this.t + 9; }
+  line(t) { this.mont.next(this.beat === this.yarn.length); this.uYarn.lastChild.textContent = t; this.uYarn.classList.add('show'); this.uYarn.querySelectorAll('u i').forEach((d, i) => d.classList.toggle('on', i < this.beat)); this.nextLine = this.t + readFor(t); }
+  hush() { this.pump = false; this.mont.stop(); this.uYarn?.classList.remove('show'); this.ewaldAt = this.t + 9; }
+  /** Off you go halfway through. The view's back on the road straight away. */
+  cutOff() { this.hush(); this.askAt = this.t + 1; flash('<small>Ewald hadn\'t finished.</small>', 'small', 1500); }
   told(j) { this.hush(); this.askAt = this.t + 1; this.yarns++; if (!j.done) this.finishJob(j, 2, 'Good yarn', -8); else A.S.good(); if (Math.random() < 0.6) this.reply(pick(this.campers), 'camp', 0.8); }
   finishJob(j, how, msg, peace) { j.done = how; this.annoy(peace, msg); A.S.good(); vibrate(30); }
   /** Everybody out: Tanya into reception, the girls to the bouncy pillow. */
@@ -369,6 +372,7 @@ export class Dongara {
   }
   steam(n) { const p = this.G.shark.localToWorld(new THREE.Vector3(0.2, 1.1, -2.0)); this.brk.mess.puff(p, n, { col: 0xd5dadc, size: 0.3, grow: 1.2, life: 1.2, vel: [0, 1.5, 0], spread: 0.3, a: 0.35 }); }
   camera(k) {
+    if (this.mont.on) { this.mont.frame(this.cam, this.G.dt); return; }
     if (this.inSeat) { this.G.cab.sit(this.cam, this.st, this.v < -0.05, this.G.dt); this.pp = null; return; } this.G.cab.stand(this.cam, 50, 0.5); const r = this.r; let p, l; const f = this.intro > 0 ? clamp((TOURLEN - this.intro - 2.3) / (TOURLEN - 2.3), 0, 1) : 1, fly = f * f * (3 - 2 * f);
     if (this.end === 1) { const a = 0.75 + this.endT * 0.05; p = [SITE.x - 6.5 - Math.cos(a) * 9.5, 2.5, SITE.z - 1.5 - Math.sin(a) * 8.5]; l = [SITE.x - 4.2, 1.2, SITE.z - 0.6]; }
     else { const [hx, hz] = this.ball(), t = r.tt, h = lerp(t, r.th, 0.45), m = [hx - Math.sin(t) * 1.6, hz + Math.cos(t) * 1.6]; if (this.view === 0) { const R = this.rv * this.rv * (3 - 2 * this.rv), b = lerp(11, 12, R), a = lerp(5, -1.6, R); p = [m[0] - Math.sin(h) * b, lerp(10.4, 14, R), m[1] + Math.cos(h) * b]; l = [m[0] + Math.sin(h) * a, 0, m[1] - Math.cos(h) * a]; } else if (this.view === 1) { p = [m[0], 26, m[1] + 0.01]; l = [m[0], 0, m[1]]; } else { p = [m[0] - Math.sin(h - 0.5) * 9, 4.2, m[1] + Math.cos(h - 0.5) * 9]; l = [m[0] + Math.sin(h) * 4, 0.8, m[1] - Math.cos(h) * 4]; } }

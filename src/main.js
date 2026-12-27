@@ -130,7 +130,7 @@ function step(dt) { G.dt = dt; G.pad.poll(dt); if (G.cur && !G.paused && !G.pad.
 const render = () => { const c = G.cur; if (!c) return; G.quality.ground(); const s = !!c.inSeat; if (s !== G.sat) { G.sat = G.cab.on = s; document.body.classList.toggle('inseat', s); } if (s) G.cab.render(renderer, c.scene, c.cam, c.rear); else renderer.render(c.scene, c.cam); };
 let last = 0; function loop(t) {
   requestAnimationFrame(loop); const raw = (t - last) / 1000; if (G.quality.skip(raw)) return; last = t; if (raw > 0.5) return; const dt = Math.min(0.05, raw); step(dt); render();
-  if (G.cur && !G.paused && G.cur.live !== false) G.quality.tick(raw);
+  if (G.cur && !G.paused && G.cur.live !== false && !G.cur.mont?.on) G.quality.tick(raw);
 }
 async function boot() {
   await Promise.all(['64px "Spicy Rice"', '600 40px "Barlow Condensed"', '700 40px "Barlow Condensed"'].map(f => document.fonts.load(f, 'Bertie 1.5'))).catch(() => {});
