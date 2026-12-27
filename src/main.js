@@ -12,7 +12,7 @@ import { Dongara } from './dongara.js';
 import { newer, open } from './update.js';
 import { PAVED, OWN } from './street.js';
 import { mend } from './crash.js';
-import { TOUR } from './tourist.js';
+import { TOUR, LAP } from './tourist.js';
 import * as COUPLE from './models/couple.js';
 import { Cab } from './cab.js';
 import { rigBoxes } from './talk.js';
@@ -112,5 +112,5 @@ addEventListener('pointerdown', () => A.audioInit(), { once: true }); addEventLi
 document.addEventListener('visibilitychange', () => { if (document.hidden) { G.pause(); A.suspend(); } else A.resume(); });
 window.gamePause = () => { G.pad?.clear(); G.pause(); A.suspend(); };
 window.gameBack = () => { if (G.pad?.open) { G.pad.choose(G.pad.live ? 'pad' : 'touch'); return true; } if (G.name === 'menu') return G.cur?.back?.() ?? false; if (G.paused) { closeCard(); G.paused = false; return true; } if ($('#modal').classList.contains('open')) { closeCard(); G.go('menu'); return true; } G.pause(); return true; };
-if (DEBUG) Object.assign(window, { TOUR, COUPLE, STREET: [...Object.values(PAVED), ...OWN], G, SPOTS, step, render, THREE, P, rigBoxes, servos: () => SERVOS });
+if (DEBUG) Object.assign(window, { TOUR, COUPLE, STREET: [...Object.values(PAVED), ...OWN], G, SPOTS, step, render, THREE, P, rigBoxes, LAP, servos: () => SERVOS });
 window.ready = boot().catch(e => { const b = $('#boot'); if (b) b.textContent = 'Could not start 3D graphics. Update Android System WebView or Chrome, then try again.'; console.error(e.stack || e); });

@@ -31,8 +31,7 @@ const WORDS = [
   ['tap <b>Settle, you two!</b>', `press ${key('l1')} to settle them`], ['Drag the view or tap <b>Look back</b> to turn your head. Tap a mirror or the camera to make it bigger.', `The right stick turns your head and ${key('r1')} looks back. ${key('triangle')} makes the mirrors and camera bigger.`],
   ['Drag or tap <b>Look back</b> to turn your head, and tap a mirror to make it bigger.', `The right stick turns your head, ${key('r1')} looks back, and ${key('triangle')} makes the mirrors bigger.`], ['Drag the view to turn your head. Tap a mirror to make it bigger or put it away.', `The right stick turns your head. ${key('triangle')} makes the mirrors bigger.`],
   ['<b>GO</b> to', `${key('r2')} to`], ['<b>BRAKE</b> for', `${key('l2')} for`], ['<b>HORN</b> shifts', `Horn ${key('circle')} shifts`], ['<b>WAVE</b> at', `Wave ${key('square')} at`], ['Tap the gauges for', 'D-pad up for'],
-  ['Tap DRIVE and roll.', `Tap ${key('r2')} and roll.`], ['<b>TOOT</b> shifts', `Toot ${key('circle')} shifts`], ['Hold to fill. Let go', `Hold ${key('cross')} to fill. Let go`],
-];
+  ['Tap DRIVE and roll.', `Tap ${key('r2')} and roll.`], ['<b>TOOT</b> shifts', `Toot ${key('circle')} shifts`],];
 
 export class Pad {
   constructor(G) {
@@ -105,7 +104,7 @@ export class Pad {
   drive(c, dt, hit) {
     const d = this.down; input.pad = { steer: d.left ? -1 : d.right ? 1 : this.lx, go: !!d.r2, brake: !!d.l2 }; for (const [q, v] of [['.pedal.go', d.r2], ['.pedal.brake', d.l2]]) $(q)?.classList.toggle('on', !!v);
     if (hit('circle')) { const h = $('.act.horn'); if (h && !hud().matches('.ended,.atservo')) { this.horn = h; this.fire(h, 'pointerdown'); if (!d.circle) setTimeout(() => { if (this.horn === h) { this.horn = null; A.hornUp(); } }, 250); } } if (hit('square')) { const w = $('.act.wave'); if (w && !hud().classList.contains('atservo')) this.fire(w, 'pointerdown'); }
-    if (hit('l1')) $('.settle.show')?.click(); if (hit('up')) $('.power')?.click(); if (hit('cross')) { const b = $('.btn.park'); if (this.seen(b)) b.click(); }
+    if (hit('l1')) $('.settle.show')?.click(); if (hit('up')) $('.power')?.click(); if (hit('cross')) { const b = [...document.querySelectorAll('.btn.park')].find(e => this.seen(e)); if (b?.matches('.hold')) { this.held = b; this.fire(b, 'pointerdown'); if (!d.cross) this.release(); } else b?.click(); }
     if (this.G.sat) this.head(dt, hit); else if (hit('triangle')) $('.viewbtn')?.click();
   }
   /** In the driver's seat: the right stick turns your head, R1 looks back, triangle goes round the mirrors. */

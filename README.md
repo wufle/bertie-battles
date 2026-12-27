@@ -55,9 +55,11 @@ Reverse into the bay while the blokes watch from their chairs and comment. Every
 
 ### 5. Down to Dongara
 
-From Kalbarri, head 220 km back down the coast with the ocean on your right, fuel up at Geraldton, and pull into the tourist park at Dongara. You're shown Site 30 before you start, and a site map and a marker over the site keep it in view. Roll in past reception, follow the main road, do a lap of the loop, then back onto it. It's 8 km/h in there and the park is awake: Ewald is rolling the cassette to the dump point, Vicki is handing out fresh pretzels, and there are grey nomads in dressing gowns, kids on bikes, a dog on a long lead, and a happy hour that keeps creeping onto the road. Stop for people and the park likes you more. Pull up near Vicki and a hot pretzel comes to your window. Speed, lean on the horn or tip a cassette and you'll be asked to leave. "Just Dongara" on the menu goes straight there.
+From Kalbarri, head 220 km back down the coast with the ocean on your right, fuel up at Geraldton, and pull into the tourist park at Dongara. You're shown Site 30 before you start, and a site map and a marker over the site keep it in view. Roll in past reception, follow the main road, then do two jobs on the loop while the last lot pack up: stop at the dump point to empty the grey water, and at the tap by the tents to fill the tanks (let go before they overflow and soak the campers). Then back onto your site. It's 8 km/h in there and the park is awake: Ewald is rolling the cassette to the dump point, Vicki is handing out fresh pretzels, and there are grey nomads in dressing gowns, kids on bikes, a dog on a long lead, and a happy hour that keeps creeping onto the road. Stop for people and the park likes you more. Pull up near Vicki and a hot pretzel comes to your window. Speed, lean on the horn or tip a cassette and you'll be asked to leave. "Just Dongara" on the menu goes straight there.
 
 ![Rolling in past reception, with the site map in the corner](docs/dongara-arrive.jpg)
+
+![Filling the tanks at the tap by the tents](docs/dongara-loop.jpg)
 
 ![Vicki offering pretzels and Ewald rolling the cassette, with happy hour behind them](docs/dongara.jpg)
 
@@ -105,13 +107,14 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 
 ## Test
 
-`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `smash` rams one of everything in the street (`PART=0`, `1` or `2`, or `N=car` for one thing). `sights` drives past every landmark (`PART=0`, `1` or `2` for a third of them). `south` drives the leg down to Dongara, `dongara` plays the park (`FAST=1`, `RUDE=1` or `RAM=1` for bad behaviour), `dongarasmash` runs into things there, `vicki` checks Ewald and Vicki, and `update` tests the check for a newer version. `pad` plays every stage with a pretend controller (`PART=menu`, `pack`, `hitch`, `drive`, `park`, `seat` or `maps` for one part). `seat` checks the driver's seat option and the crowning, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
+`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `smash` rams one of everything in the street (`PART=0`, `1` or `2`, or `N=car` for one thing). `dongarajobs` does the two jobs on the loop with kids riding round the stopped rig (`SPILL=1` or `SKIP=1`). `sights` drives past every landmark (`PART=0`, `1` or `2` for a third of them). `south` drives the leg down to Dongara, `dongara` plays the park (`FAST=1`, `RUDE=1` or `RAM=1` for bad behaviour), `dongarasmash` runs into things there, `vicki` checks Ewald and Vicki, and `update` tests the check for a newer version. `pad` plays every stage with a pretend controller (`PART=menu`, `pack`, `hitch`, `drive`, `park`, `seat` or `maps` for one part). `seat` checks the driver's seat option and the crowning, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
 
 ## Where things are
 
 - `src/models/`: the Shark, Bertie, upgrades and roadside props, all built in code
 - `src/pack.js`, `src/hitch.js`, `src/drive.js`, `src/park.js`, `src/dongara.js`: the stages
 - `src/street.js`, `src/models/street.js`: the street in the hitching stage
+- `src/models/garden.js`, `src/models/camp.js`: the park's greenery, gravel and the street over the hedge, and the tents and camper trailers
 - `src/tourist.js`, `src/models/tourist.js`: the layout of the Dongara park, and everything and everyone in it
 - `src/models/couple.js`: Ewald, Vicki and the pretzels
 - `src/pad.js`: game controllers, including phones that mix up a PlayStation controller's buttons

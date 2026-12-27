@@ -17,21 +17,26 @@ export function rigBoxes(G, cam) {
 }
 const hits = (r, B) => B.some(b => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]);
 /**
- * Puts each speech bubble by its speaker, or in the nearest clear bit of screen if the rig or a button is there. With no room at all it stays hidden.
+ * Docks each speech bubble at the edge of the screen on its speaker's side, high up, and leaves it there. The middle, where you're looking, is kept clear, and so are the rig and the buttons. With no room at all it stays hidden.
  * list: [{ el, on, at: world position or null }]; keep: extra world points to leave visible.
  */
 export function placeBubbles(G, cam, list, keep = []) {
   const W = innerWidth, H = innerHeight, S = placeBubbles; if (!list.some(q => q.on)) return;
-  if (!S.ui || S.n-- <= 0 || S.root !== hud().firstChild) { S.n = 8; S.root = hud().firstChild; S.ui = [...document.querySelectorAll('.steer svg,.pedal,.power,.topbar>*,.act,.spd,.settle,.radio.show,.dot,.park,.mirror,.lookback,#flash.show')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
+  if (!S.ui || S.n-- <= 0 || S.root !== hud().firstChild) { S.n = 8; S.root = hud().firstChild; S.ui = [...document.querySelectorAll('.steer svg,.pedal,.power,.topbar>*,.act,.spd,.settle,.radio.show,.dot,.park,.mirror,.lookback,.dmap,.chip,.bars,#flash.show')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
   const B = [...rigBoxes(G, cam), ...S.ui]; for (const p of keep) { v.copy(p).project(cam); if (v.z < 1) { const x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; B.push([x - 26, y - 26, x + 26, y + 26]); } }
+  // the bit you steer by: a wide band up the middle, from just under the top bar down
+  const look = [W * 0.32, H * 0.2, W * 0.68, H]; B.push(look);
   for (const { el: e, on, at } of list) {
     if (!on) { e._t = null; continue; } if (e._t !== e.textContent) { e._t = e.textContent; e._away = null; }
     const w = e.offsetWidth / 2 + 5, h = e.offsetHeight + 4, box = (x, y) => [x - w, y - h, x + w, y + 10], inside = (x, y) => x - w > 4 && x + w < W - 4 && y - h > 4 && y < H - 12; let ax = W / 2, ay = H * 0.4, seen = false;
     if (at) { v.copy(at).project(cam); if (v.z < 1) { ax = (v.x * 0.5 + 0.5) * W; ay = (-v.y * 0.5 + 0.5) * H; seen = ax > 0 && ax < W && ay > 0 && ay < H; } } if (!seen) { ax = clamp(ax, w + 5, W - w - 5); ay = clamp(ay, h + 5, H - 14); }
     let p = null; const free = (x, y) => inside(x, y) && !hits(box(x, y), B);
-    if (e._away && free(...e._away)) p = e._away; else if (free(ax, ay)) { p = [ax, ay]; e._away = null; }
-    else { let bd = 1e9; for (let y = h + 6; y < H - 12; y += 14) for (let x = w + 6; x < W - w - 4; x += 18) { const d = Math.hypot(x - ax, (y - h / 2 - ay) * 1.3); if (d < bd && !hits(box(x, y), B)) { bd = d; p = [x, y]; } } e._away = p; }
-    e.classList.toggle('mute', !p); if (!p) continue; e.classList.toggle('off', !seen || !!e._away); e.style.left = p[0] + 'px'; e.style.top = p[1] + 'px'; B.push(box(...p));
+    const thin = v => { look[0] = W * (v ? 0.42 : 0.32); look[2] = W * (v ? 0.58 : 0.68); };
+    thin(e._away && e._thin); if (e._away && free(...e._away)) p = e._away;
+    else for (const t of [false, true]) { // up close there may be no room at the sides, so then let it in a bit further
+      thin(t); const left = ax < W / 2; let bd = 1e9; for (let y = h + 6; y < H - 12; y += 10) for (let x = w + 6; x < W - w - 4; x += 12) { const d = (left ? x - w : W - x - w) + (left === x < W / 2 ? 0 : W * 0.35) + Math.abs(y - h - H * 0.16) * 0.9; if (d < bd && !hits(box(x, y), B)) { bd = d; p = [x, y]; } } e._away = p; e._thin = t; if (p) break; }
+    thin(false);
+    e.classList.toggle('mute', !p); if (!p) continue; e.classList.add('off'); e.style.left = p[0] + 'px'; e.style.top = p[1] + 'px'; B.push(box(...p));
   }
 }
 
