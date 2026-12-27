@@ -140,8 +140,10 @@ export const LADIES = {
   tanya: { seated: false, drink: false, hat: 'ponytail', hair: 0x6a4128, shirt: 0xe4576b, shorts: 0x4a6a96, slim: true },
   kerry: { seated: false, drink: false, hat: 'curls', hair: 0xdedad2, shirt: 0x7a5fa8, dress: 0x7a5fa8, shorts: 0x7a5fa8, skin: 0xe2b094, belly: 0.02, glasses: true, feet: 'crocs' },
 };
-export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', hatCol = 0x33553a, beard = 0, skin = 0xd99b77, seated = true, belly = 0.1, drink = true, chair = 0x2f6a4d, hoodie = false, feet = 'thongs', hair = 0x6b4a32, dress = 0, glasses = false, slim = false, bare = false, robe = 0 } = {}) {
-  const g = new THREE.Group(), b = new Builder(), S = c(skin), T = bare ? S : c(shirt), Q = c(shorts), k = c(0x1a1b1e); const y = seated ? 0.52 : 0.92;
+/** Plain colours baked into one mesh, printed cloth kept as its own. */
+const part = b => { const cloth = new Builder(), rest = new Builder(); for (const [m, l] of b.parts) (m.map ? cloth : rest).parts.set(m, l); if (!cloth.parts.size) return mesh(b); const g = cloth.build(); if (rest.parts.size) g.add(mesh(rest)); return g; };
+export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', hatCol = 0x33553a, beard = 0, skin = 0xd99b77, seated = true, belly = 0.1, drink = true, chair = 0x2f6a4d, hoodie = false, feet = 'thongs', hair = 0x6b4a32, dress = 0, glasses = false, slim = false, bare = false, robe = 0, custom = null } = {}) {
+  let b = new Builder(); const g = new THREE.Group(), S = c(skin), T = bare ? S : c(shirt), Q = c(shorts), k = c(0x1a1b1e); const y = seated ? 0.52 : 0.92;
   if (slim) { // fitted tee tucked into high-waisted shorts
     const turn = (pts, m) => b.add(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([r, h]) => new THREE.Vector2(r, y + h))).getPoints(28).map(q => (q.x = Math.max(0, q.x), q)), 28), m, { s: [1, 1, 0.74] });
     turn([[0.119, 0.08], [0.121, 0.15], [0.141, 0.26], [0.151, 0.34], [0.14, 0.40], [0.09, 0.44], [0.045, 0.462]], T); turn([[0.02, -0.036], [0.10, -0.03], [0.142, 0.0], [0.147, 0.03], [0.134, 0.08], [0.122, 0.118]], Q); turn([[0.126, 0.088], [0.129, 0.103], [0.125, 0.12]], c(0x7a4a2c)); b.add(rbox(0.035, 0.03, 0.012, 0.004), c(0xd9b75a, true), { p: [0, y + 0.104, -0.097] }).add(cyl(0.042, 0.05, 0.16, 16), S, { p: [0, y + 0.50, 0] }); for (const e of [-1, 1]) b.add(sph(0.056, 14, 10), T, { p: [e * 0.142, y + 0.378, 0], s: [1.1, 0.95, 1] });
@@ -160,9 +162,9 @@ export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', ha
   if (robe) { // dressing gown: past the knees, tied at the waist, shawl collar
     const D = c(robe), t = c(new THREE.Color(robe).multiplyScalar(0.7).getHex()); b.add(cyl(0.2 + belly * 0.35, 0.265, 0.66, 18, true), D, { p: [0, y - 0.22, 0] }).add(cyl(0.268, 0.268, 0.03, 18), t, { p: [0, y - 0.54, 0] }).add(new THREE.TorusGeometry(0.195 + belly * 0.38, 0.02, 6, 20), t, { r: [1.571, 0, 0], p: [0, y + 0.08, 0] }); for (const e of [-1, 1]) b.add(tube([[e * 0.02, y + 0.1, -0.2 - belly * 0.4], [e * 0.07, y + 0.3, -0.18 - belly * 0.2], [e * 0.1, y + 0.45, -0.04]], 0.024, 6, 5), t).add(tube([[e * 0.02, y + 0.07, -0.21 - belly * 0.4], [e * 0.05, y - 0.14, -0.25 - belly * 0.3]], 0.011, 4, 5), t); }
   if (seated) { const C = c(chair), F = c(0x33363a); b.add(rbox(0.6, 0.035, 0.52, 0.01), C, { p: [0, y - 0.15, 0.02] }).add(rbox(0.58, 0.6, 0.035, 0.012), C, { p: [0, y + 0.18, 0.27], r: [0.18, 0, 0] }); for (const e of [-1, 1]) b.add(tube([[e * 0.3, 0.02, -0.24], [e * 0.31, y - 0.12, 0.24]], 0.013, 2, 5), F).add(tube([[e * 0.3, 0.02, 0.28], [e * 0.31, y - 0.12, -0.24]], 0.013, 2, 5), F).add(tube([[e * 0.31, y - 0.12, 0.24], [e * 0.3, y + 0.48, 0.34]], 0.013, 2, 5), F).add(rbox(0.055, 0.025, 0.46, 0.01), C, { p: [e * 0.33, y + 0.07, 0.02] }).add(tube([[e * 0.32, y - 0.14, -0.22], [e * 0.33, y + 0.06, -0.2]], 0.013, 2, 5), F); }
-  g.add(mesh(b));
+  if (custom) { b = new Builder(); custom.body(b, y); } g.add(part(b));
   // head turns to follow the action
-  const h = new Builder(), H = new THREE.Group(); H.position.set(0, y + 0.56, 0);
+  let h = new Builder(); const H = new THREE.Group(); H.position.set(0, y + 0.56, 0);
   h.add(sph(0.115, 16, 12), S, { p: [0, 0.10, 0], s: [0.9, 1.14, 1] }).add(sph(0.022, 8, 6), S, { p: [0, 0.095, -0.12], s: [1, 1.1, 1.2] });
   for (const e of [-1, 1]) h.add(sph(0.026, 8, 6), S, { p: [e * 0.104, 0.10, 0.005], s: [0.5, 1.2, 1] }).add(sph(0.0215, 9, 7), c(0xffffff), { p: [e * 0.042, 0.128, -0.096] }).add(sph(0.011, 7, 6), k, { p: [e * 0.041, 0.127, -0.114] }).add(rbox(0.05, 0.011, 0.02, 0.004), c(beard || hair), { p: [e * 0.042, slim ? 0.174 : 0.163, -0.107], r: [0, 0, e * (slim ? -0.2 : -0.12)] });
   if (beard) h.add(sph(0.105, 14, 10), c(beard), { p: [0, 0.035, -0.022], s: [0.92, 0.95, 1.0] }).add(rbox(0.09, 0.022, 0.03, 0.01), c(beard), { p: [0, 0.068, -0.115] }).add(rbox(0.05, 0.012, 0.02, 0.005), c(0x9c4a40), { p: [0, 0.045, -0.123] }); else h.add(rbox(0.055, 0.012, 0.02, 0.005), c(0x9c4a40), { p: [0, 0.045, -0.104] });
@@ -176,8 +178,8 @@ export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', ha
   if (glasses) for (const e of [-1, 1]) h.add(new THREE.TorusGeometry(0.031, 0.005, 6, 16), c(0x8c2f55), { p: [e * 0.042, 0.126, -0.121] }).add(tube([[e * 0.072, 0.13, -0.118], [e * 0.105, 0.125, 0]], 0.004, 2, 4), c(0x8c2f55));
   if (glasses) h.add(new THREE.TorusGeometry(0.03, 0.007, 6, 12, Math.PI), c(0x9c4a40), { r: [Math.PI, 0, 0], p: [0, 0.056, -0.108] });
   const yell = hat === 'ponytail' ? new THREE.Mesh(sph(0.03, 10, 8).scale(1, 1.15, 0.5), new THREE.MeshStandardMaterial({ color: 0x5a1420, roughness: 0.8 })) : null; if (yell) { yell.position.set(0, 0.043, -0.108); H.add(yell); }
-  H.add(mesh(h)); g.add(H); g.head = H;
-  const arms = [-1, 1].map(e => { const a = new Builder(), G = new THREE.Group(); G.position.set(e * (slim ? 0.165 : 0.215), y + 0.39, 0); const sl = hoodie; if (slim) { a.add(limb([[0, 0, 0], [e * 0.03, -0.07, 0], [e * 0.042, -0.125, -0.01]], [0.05, 0.05, 0.047], 12), T).add(limb([[e * 0.02, -0.03, 0], [e * 0.04, -0.13, -0.012], [e * 0.055, -0.24, -0.03], [e * 0.02, -0.265, -0.15], [e * -0.01, -0.25, -0.27]], [0.03, 0.036, 0.032, 0.029, 0.021], 12), S).add(sph(0.032, 10, 8), S, { p: [e * -0.012, -0.25, -0.295], s: [0.85, 0.8, 1.2] }); G.add(mesh(a)); g.add(G); return G; }
+  if (custom) { h = new Builder(); custom.head(h); } H.add(part(h)); g.add(H); g.head = H;
+  const arms = [-1, 1].map(e => { const a = new Builder(), G = new THREE.Group(); G.position.set(e * (slim ? 0.165 : 0.215), y + 0.39, 0); const sl = hoodie; if (custom) { custom.arm(a, e); G.add(part(a)); g.add(G); return G; } if (slim) { a.add(limb([[0, 0, 0], [e * 0.03, -0.07, 0], [e * 0.042, -0.125, -0.01]], [0.05, 0.05, 0.047], 12), T).add(limb([[e * 0.02, -0.03, 0], [e * 0.04, -0.13, -0.012], [e * 0.055, -0.24, -0.03], [e * 0.02, -0.265, -0.15], [e * -0.01, -0.25, -0.27]], [0.03, 0.036, 0.032, 0.029, 0.021], 12), S).add(sph(0.032, 10, 8), S, { p: [e * -0.012, -0.25, -0.295], s: [0.85, 0.8, 1.2] }); G.add(mesh(a)); g.add(G); return G; }
     a.add(limb([[0, 0, 0], [e * 0.045, -0.13, -0.01], [e * 0.055, -0.24, -0.03]], [0.066, 0.058, 0.05], 8), T).add(limb([[e * 0.055, -0.23, -0.03], [e * 0.02, -0.27, -0.16], [e * -0.02, -0.25, -0.28]], sl ? [0.052, 0.05, 0.045] : [0.043, 0.04, 0.03], 8), sl ? T : S).add(sph(0.042, 8, 7), S, { p: [e * -0.02, -0.25, -0.31] });
     if (e > 0 && drink) a.add(cyl(0.036, 0.036, 0.10, 12), c(0x1f7a4a), { p: [-0.02, -0.215, -0.335] }).add(cyl(0.03, 0.033, 0.045, 12), c(0xd9b13b, true), { p: [-0.02, -0.145, -0.335] });
     G.add(mesh(a)); g.add(G); return G; });
@@ -199,7 +201,7 @@ export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', ha
       ][Math.floor(k * 8)]; const ease = (A, v) => A.rotation.set(A.rotation.x + (v[0] - A.rotation.x) * 0.3, A.rotation.y + (v[1] - A.rotation.y) * 0.3, A.rotation.z + (v[2] - A.rotation.z) * 0.3); ease(L, M[0]); ease(R, M[1]); H.rotation.set(0.05, 0, Math.sin(t * 7) * 0.12); return; }
     H.rotation.z = 0; L.rotation.y = R.rotation.y = 0;
     if (mode === 'cheer') { L.rotation.x = R.rotation.x = 2.3 + s * 0.2; H.rotation.x = 0.15; } else if (mode === 'laugh') { L.rotation.x = 0.1; R.rotation.x = 0.1 + s * 0.08; H.rotation.x = 0.3 + s * 0.09; } else if (mode === 'facepalm') { L.rotation.x = 1.75; H.rotation.x = -0.35; R.rotation.x = 0; } else if (mode === 'point') { L.rotation.x = 1.25; L.rotation.z = -0.25; H.rotation.x = 0; }
-    else { L.rotation.set(0, 0, 0); R.rotation.x = Math.max(0, Math.sin(t * 0.5 + g.id)) ** 12 * 1.35; H.rotation.x = R.rotation.x * 0.15; } };
+    else if (custom?.idle) custom.idle(t, arms, H); else { L.rotation.set(0, 0, 0); R.rotation.x = Math.max(0, Math.sin(t * 0.5 + g.id)) ** 12 * 1.35; H.rotation.x = R.rotation.x * 0.15; } };
   return g;
 }
 

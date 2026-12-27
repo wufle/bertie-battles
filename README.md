@@ -55,13 +55,13 @@ Reverse into the bay while the blokes watch from their chairs and comment. Every
 
 ### 5. Down to Dongara
 
-From Kalbarri, head 220 km back down the coast with the ocean on your right, fuel up at Geraldton, and pull into the tourist park at Dongara. Follow the main road, do a lap of the loop, then back onto Site 30. It's 8 km/h in there and the park is awake: grey nomads rolling their cassettes to the dump point, kids on bikes, a dog on a long lead, and a happy hour that keeps creeping onto the road. Stop for people and the park likes you more. Speed, lean on the horn or tip a cassette and you'll be asked to leave. "Just Dongara" on the menu goes straight there.
+From Kalbarri, head 220 km back down the coast with the ocean on your right, fuel up at Geraldton, and pull into the tourist park at Dongara. Follow the main road, do a lap of the loop, then back onto Site 30. It's 8 km/h in there and the park is awake: Ewald is rolling the cassette to the dump point, Vicki is handing out fresh pretzels, and there are grey nomads in dressing gowns, kids on bikes, a dog on a long lead, and a happy hour that keeps creeping onto the road. Stop for people and the park likes you more. Pull up near Vicki and a hot pretzel comes to your window. Speed, lean on the horn or tip a cassette and you'll be asked to leave. "Just Dongara" on the menu goes straight there.
 
-![The blokes at happy hour as the Shark and Bertie come down the main road](docs/dongara.jpg)
+![Vicki offering pretzels and Ewald rolling the cassette, with happy hour behind them](docs/dongara.jpg)
 
 | | |
 |---|---|
-| ![A tipped cassette and an unhappy nomad](docs/dongara-cassette.jpg) | ![The park from above, with the cabins, the loop and the sea](docs/dongara-park.jpg) |
+| ![Ewald and Vicki up close](docs/dongara-couple.jpg) | ![The park from above, with the cabins, the loop and the sea](docs/dongara-park.jpg) |
 
 ### The driver's seat
 
@@ -97,7 +97,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 
 ## Test
 
-`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `smash` rams one of everything in the street (`PART=0`, `1` or `2`, or `N=car` for one thing). `sights` drives past every landmark (`PART=0`, `1` or `2` for a third of them). `south` drives the leg down to Dongara, `dongara` plays the park (`FAST=1`, `RUDE=1` or `RAM=1` for bad behaviour), `dongarasmash` runs into things there, and `update` tests the check for a newer version. `seat` checks the driver's seat option and the crowning, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
+`node test/play.mjs test/flow.mjs` plays the built game in headless Chrome. Other scripts: `pack`, `packsloppy`, `hitch`, `hitchbad`, `tanya`, `talk`, `steer`, `servo`, `horn`, `hitchkerry`, `drive`, `park`, `shed`, `drivemods`, and `crash` (pick one with `W=truck`, `car`, `side`, `vanside`, `rear`, `reartruck`, `roo`, `emu`, `cow`, `bush` or `sway`). `smash` rams one of everything in the street (`PART=0`, `1` or `2`, or `N=car` for one thing). `sights` drives past every landmark (`PART=0`, `1` or `2` for a third of them). `south` drives the leg down to Dongara, `dongara` plays the park (`FAST=1`, `RUDE=1` or `RAM=1` for bad behaviour), `dongarasmash` runs into things there, `vicki` checks Ewald and Vicki, and `update` tests the check for a newer version. `seat` checks the driver's seat option and the crowning, and `SEAT=1` runs any other script from behind the wheel. Screenshots go to `/tmp`.
 
 ## Where things are
 
@@ -105,6 +105,7 @@ The signing key is not in this repository. Put `bertie.keystore` in `android/` b
 - `src/pack.js`, `src/hitch.js`, `src/drive.js`, `src/park.js`, `src/dongara.js`: the stages
 - `src/street.js`, `src/models/street.js`: the street in the hitching stage
 - `src/tourist.js`, `src/models/tourist.js`: the layout of the Dongara park, and everything and everyone in it
+- `src/models/couple.js`: Ewald, Vicki and the pretzels
 - `src/update.js`: the check for a newer release
 - `src/talk.js`: speech bubble placement, and Emily and Hannah in the back seat
 - `src/cab.js`: the driver's seat, its mirrors and the reversing camera
