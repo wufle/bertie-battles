@@ -156,6 +156,6 @@ function greenery(s, obs) {
   for (const k in L) plantOut(s, k, L[k], { cast: k !== 'salt' && k !== 'farBush', tint: k === 'salt' || k === 'wattle' ? [0xffffff, 0xf4ecc8, 0xe4f0dc] : undefined });
   // grass, thickest along the verges where you'll see it
   const G = [], near = (n, f, r) => { for (let i = 0, m = 0; i < n * 5 && m < n; i++) { const [x, z] = f(); if (hit(x, z, r)) continue; m++; G.push([x, z, 0.65 + q() * 0.75]); } }; near(1500, () => { const [x, z] = TOUR.at(q() * TOUR.len, (q() < 0.5 ? -1 : 1) * (3.8 + q() * q() * 11)); return [x, z]; }, 0.08); near(500, () => [-58 + q() * 76, -114 + q() * 168], 0.1); for (let i = 0; i < 420; i++) G.push([q() < 0.45 ? 21 + q() * 1.4 : 31.7 + q() * 2.4, -135 + q() * 240, 0.6 + q() * 0.6]);
-  plantOut(s, 'tuft', G.filter(([x, z]) => x < 20 || Math.min(Math.abs(z + 113), Math.abs(z - 30)) > 10), { tint: [0x9aa65a, 0xb7ae68, 0x86a055, 0xc9bb7c, 0x93a35c] });
+  plantOut(s, 'tuft', G.filter(([x, z]) => x < 20 || Math.min(Math.abs(z + 113), Math.abs(z - 30)) > 10), { tint: [0x9aa65a, 0xb7ae68, 0x86a055, 0xc9bb7c, 0x93a35c], near: true });
 }
 const pick2 = z => ['wagon', 'ute', 'sedan'][Math.abs(Math.round(z)) % 3];

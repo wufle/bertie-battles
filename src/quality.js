@@ -1,5 +1,6 @@
 // Keeps the picture smooth by itself: slower devices get fewer pixels, then simpler light, then a steady 30 frames a second. No setting for it.
 import { THREE, clamp, tex } from './lib.js';
+import { plain } from './world.js';
 
 /** From best to cheapest. px: most pixels to draw. plain: no sun shadows, simple ground and bushes. half: a steady 30 a second. thin: fewer far-off bushes. */
 export const LEVELS = [{ px: 2.4e6 }, { px: 1.15e6 }, { px: 1.15e6, plain: true }, { px: 0.8e6, plain: true }, { px: 1.15e6, plain: true, half: true }, { px: 0.55e6, plain: true, half: true, thin: true }];
@@ -21,7 +22,12 @@ export class Quality {
   open(name) { this.key = same[name] || name; const v = Object.values(this.last); this.set(this.last[this.key] ?? (v.length ? Math.max(0, Math.max(...v) - 1) : 0)); }
   set(level) {
     this.level = level; this.wait = SETTLE; this.n = this.slow = 0; const q = this.now, s = this.G.cur; if (!s) return;
-    s.scene.traverse(o => { if (!o.isDirectionalLight) return; o.userData.sun ??= o.castShadow; o.castShadow = o.userData.sun && !q.plain; }); s.road?.simple(!!q.plain, !!q.thin); this.G.resize();
+    s.scene.traverse(o => { if (!o.isDirectionalLight) return; o.userData.sun ??= o.castShadow; o.castShadow = o.userData.sun && !q.plain; }); if (s.road) s.road.simple(!!q.plain, !!q.thin); else this.simple(s.scene, !!q.plain); this.G.resize();
+  }
+  /** Swap a yard's rough materials for ones with plain light, or back. The Shark and Bertie keep theirs. */
+  simple(scene, on) {
+    if (!!scene.userData.plain === on) return; scene.userData.plain = on; const all = this.swaps ||= new Map(), amb = this.amb ||= { value: 0 }, rig = [this.G.shark, this.G.bertie];
+    const go = o => { if (rig.includes(o)) return; if (o.isMesh) { if (!on) { if (o.userData.fine) { if (o.material === all.get(o.userData.fine)) o.material = o.userData.fine; o.userData.fine = null; } } else { const m = o.material; if (m.type === 'MeshStandardMaterial' && m.roughness >= 0.85 && m.metalness < 0.1 && !m.normalMap && !m.bumpMap) { if (!all.has(m)) all.set(m, plain(m, amb)); o.userData.fine = m; o.material = all.get(m); } } } for (const c of o.children) go(c); }; go(scene);
   }
   /** Is it too soon to draw again? On a device that can't keep up, an even 30 a second looks far smoother than a ragged 40. */
   skip(raw) { return !!this.now.half && raw < 0.029; }
@@ -34,6 +40,6 @@ export class Quality {
   }
   /** Soft patches under the rig stand in for the sun's shadow when that's off. */
   ground() {
-    const s = this.G.cur?.scene, on = !!this.now.plain; for (const { id, m } of this.blobs) { const o = this.G[id], up = on && s && o.parent === s && Math.abs(o.rotation.z) < 0.3; m.visible = !!up; if (!up) continue; if (m.parent !== s) s.add(m); m.position.copy(o.position); m.rotation.set(o.rotation.x, o.rotation.y, 0); }
+    const s = this.G.cur?.scene, on = !!this.now.plain; if (s && this.amb) this.amb.value = s.environmentIntensity; const T = s?.userData.tufts; if (T) { const e = this.G.cur.cam.position, d = on ? 55 : 85; for (const t of T) t.visible = Math.hypot(t.boundingSphere.center.x - e.x, t.boundingSphere.center.z - e.z) - t.boundingSphere.radius < d; } for (const { id, m } of this.blobs) { const o = this.G[id], up = on && s && o.parent === s && Math.abs(o.rotation.z) < 0.3; m.visible = !!up; if (!up) continue; if (m.parent !== s) s.add(m); m.position.copy(o.position); m.rotation.set(o.rotation.x, o.rotation.y, 0); }
   }
 }

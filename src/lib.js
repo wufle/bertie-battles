@@ -154,6 +154,8 @@ export function tidy(grp, keep = []) {
     const g = mergeGeometries(L.map(m => { m.updateMatrix(); const c = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); return paint(c.applyMatrix4(m.matrix), m.material.color); }), false), o = new THREE.Mesh(weld(g), mat); o.castShadow = L[0].castShadow; o.receiveShadow = L[0].receiveShadow; for (const m of L) grp.remove(m); grp.add(o); }
   return grp;
 }
+/** tidy() for a whole model or scene: every group's own plain meshes are joined, and the groups themselves still move freely. */
+export function tidyAll(root, skip = []) { const L = []; root.traverse(o => { if (o.isGroup) L.push(o); }); for (const g of L) { let p = g; while (p && !skip.includes(p)) p = p.parent; if (!p) tidy(g); } }
 /** Collects geometry per material and bakes it down to one mesh per material. */
 export class Builder {
   constructor() { this.parts = new Map(); }

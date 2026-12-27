@@ -1,4 +1,5 @@
 // Mini game: back the Shark onto Bertie's coupling, hitch up, and tow out of the court before the neighbours lose it.
+import { layGround } from './ground.js';
 import { THREE, clamp, lerp, pick, smooth } from './lib.js';
 import * as P from './models/props.js';
 import { buildStreet } from './models/street.js';
@@ -37,10 +38,11 @@ const fwd = (r, d, e = 0, th = r.th) => [r.x + Math.sin(th) * d + Math.cos(th) *
 // places Tanya can stand if there's nowhere beside the rig
 const SPOTS = [[-3.9, -1.5], [-9.9, 0.9], [-8.8, 3.6], [-0.3, 0.6], [1.7, 0.2], [2.6, 2.4], [3.6, -1.3], [6.2, -2.6], [-4.4, -8.6], [-0.4, -8.9], [4.2, -10.2], [-12.4, 1.4], [-15.4, -6.6], [-7.0, -9.6]];
 
+const mid = new THREE.Vector3();
 export class Hitch {
   constructor(G) {
-    this.G = G; const s = this.scene = new THREE.Scene(); this.sky = new Sky(s, G.renderer, { shadow: 15, far: 230 }); this.sky.set('morning'); this.cam = new THREE.PerspectiveCamera(50, 1, 0.2, 900);
-    this.brk = new Breaker(s, buildStreet(s)); this.obs = this.brk.obs;
+    this.G = G; const s = this.scene = new THREE.Scene(); this.sky = new Sky(s, G.renderer, { shadow: 15, far: 230 }); this.sky.set('morning'); this.cam = new THREE.PerspectiveCamera(50, 1, 0.5, 900);
+    const street = buildStreet(s); layGround(s); this.brk = new Breaker(s, street); this.obs = this.brk.obs;
     this.blokes = [['Next door', { seated: false, hat: 'bucket', hatCol: 0xe6e0cf, bare: true, belly: 0.06 }, 2.6, 3.1], ['Kerry', P.LADIES.kerry, -2.2, -9.6]].map(([name, o, x, z]) => { const b = P.makeBloke(o); b.name = name; b.mood = ''; b.home = [x, z]; s.add(b); return b; });
     this.tan = P.makeBloke(P.LADIES.tanya); s.add(this.tan); this.blokes[1].scale.setScalar(0.92);
     this.cars = [P.makeCar('wagon', 0x3b5a78), P.makeCar('ute', 0xf0f0ee)]; this.cars[0].name = 'Bloke in the wagon'; this.cars[1].name = 'Tradie in the ute'; for (const c of this.cars) { c.visible = false; Breaker.soft(c); s.add(c); }
@@ -111,7 +113,7 @@ export class Hitch {
   pull() { A.S.good(); this.G.later(500, () => { if (this.phase !== 1) return; this.phase = 2; this.dir = 0; this.yellAt = this.t + 0.7; this.first = 1; for (const q of this.dots) q.d.remove(); this.dots = []; hud().classList.remove('ended'); flash('<em>Tow her out</em><small>Straight out to the right, or use Kerry\'s driveway to turn.</small>', 'town', 2600); }); }
   lose(n) { this.clean = Math.max(0, this.clean - n); }
   update(dt) {
-    this.t += dt; const c0 = this.ctl.tick(dt, 7), c = { ...(this.G.auto ? this.G.auto(this) : c0) }, on = this.live && !this.end && this.phase !== 1, tow = this.phase === 2; const heap = on && Math.abs(this.v) > 0.05 && this.brk.over(this.boxes(this.r).slice(0, this.on ? 2 : 1)), top = heap ? 0.8 : 9, want = on ? clamp(c.go ? (tow ? 4.6 : 3) : c.brake ? -1.7 : 0, -top, top) : 0; if (heap && (this.heapAt = (this.heapAt || 0) - dt) < 0) { this.heapAt = 0.45; this.jar = Math.max(this.jar, 0.35); this.hurt(0.4); A.S.scrape(0.2); } this.v += clamp(want - this.v, -dt * 4, dt * (tow ? 2.6 : 4));
+    this.t += dt; const c0 = this.ctl.tick(dt, 7), c = { ...(this.G.auto ? this.G.auto(this) : c0) }, on = this.live && !this.end && this.phase !== 1, tow = this.phase === 2; const heap = on && Math.abs(this.v) > 0.05 && this.brk.over(this.boxes(this.r).slice(0, this.on ? 2 : 1)), top = heap ? 0.8 : 9, easy = c.go && c.gas !== undefined && this.v > -0.05, want = on ? clamp(c.go ? (tow ? 4.6 : 3) * (c.gas ?? 1) : c.brake ? -1.7 : 0, -top, top) : 0; if (heap && (this.heapAt = (this.heapAt || 0) - dt) < 0) { this.heapAt = 0.45; this.jar = Math.max(this.jar, 0.35); this.hurt(0.4); A.S.scrape(0.2); } this.v += clamp(want - this.v, -dt * 4, dt * (easy ? 0.9 : tow ? 2.6 : 4));
     c.steer = clamp(c.steer + this.kids.update(dt, on), -1, 1); const r = this.r, old = { ...r }, rev = this.v < -0.02 || (c.brake && this.v < 0.3); const ts = c.steer * MAXS; this.st += clamp(ts - this.st, -dt * 2.6, dt * 2.6); if (Math.abs(this.v) > 0.004) { rigStep(r, this.v, this.st, dt); if (!this.on) r.tt = VAN.th; } this.cool -= dt; this.warn -= dt;
     const bend = Math.abs(r.th - r.tt); if (tow && (bend > (this.v < 0 ? 1.2 : 1) || (this.v < 0 && bend > 1 && bend > Math.abs(old.th - old.tt)))) { // in reverse it stops while full lock can still straighten it
       const back = this.v < 0; Object.assign(r, old); if (back) this.v = 0; else r.tt += (r.th - r.tt > 0 ? 1 : -1) * dt; if (this.cool <= 0) { this.cool = 2; this.lose(back ? 5 : 2); flash('Jackknife!', 'bad'); A.S.thud(); } }
@@ -180,12 +182,12 @@ export class Hitch {
     const f = this.q.find(q => q.car.visible && !q.past && q.wait > 2); if (held && f && !this.end) { f.honk -= dt; if (f.honk < 0) { f.honk = [6, 5.5, 4.5, 3.6][tier]; [() => {}, A.S.toot, A.S.horn, A.S.lean][tier](); this.say('wait' + tier, f); if (tier === 1 && this.phase === 2 && !this.told) { this.told = 1; flash('<small>Pull into a driveway and they can get past</small>', 'small', 2200); } } }
   }
   camera(k) {
-    if (this.inSeat) { this.G.cab.sit(this.cam, this.st, this.v < -0.05, this.G.dt); this.pp = null; return; } this.G.cab.stand(this.cam, 50, 0.2);
+    if (this.inSeat) { this.G.cab.sit(this.cam, this.st, this.v < -0.05, this.G.dt); this.pp = null; return; } this.G.cab.stand(this.cam, 50, 0.5);
     const r = this.r; let p, l; if (this.phase === 0) { const [bx, bz] = this.ball(), gap = Math.hypot(CUP[0] - bx, CUP[1] - bz), q = clamp((gap - 0.8) / 5, 0, 1), mx = (bx + CUP[0]) / 2, mz = (bz + CUP[1]) / 2, h = lerp(clamp(r.th, -1.2, 1.2), VAN.th, 0.25);
       if (this.view === 0) { const d = lerp(4.2, 7, q), u = lerp(5.6, 10.5, q); const a = lerp(0.3, -0.5, q); p = [mx - Math.sin(h) * (d + 0.8), u + 0.6, mz + Math.cos(h) * (d + 0.8)]; l = [mx + Math.sin(h) * a, 0.4, mz - Math.cos(h) * a]; } else if (this.view === 1) { p = [mx, lerp(7, 15, q), mz + 0.01]; l = [mx, 0, mz]; } else { p = [CUP[0] - 1.7, 2.0, CUP[1] + 1.1]; l = [mx, 0.5, mz]; } }
     else if (this.phase === 1) { p = [CUP[0] - 2.5, 2.3, CUP[1] - 0.5]; l = [CUP[0] + 0.1, 0.55, CUP[1] + 0.2]; }
     else { const [hx, hz] = this.ball(), t = r.tt, h = lerp(t, r.th, 0.45), m = [hx - Math.sin(t) * 1.6, hz + Math.cos(t) * 1.6]; if (this.view === 0) { const R = this.rv * this.rv * (3 - 2 * this.rv), H = smooth(-2.5, 1.5, hz) * (hx < 2 ? 1 : 0), b = lerp(lerp(10.5, 12, R), 2.2, H), a = lerp(3.2, -1.6, R) * (1 - H) + H * 0.6; p = [m[0] - Math.sin(h) * b, lerp(lerp(10.2, 13.5, R), 19, H),  m[1] + Math.cos(h) * b]; l = [m[0] + Math.sin(h) * a, 0, m[1] - Math.cos(h) * a]; } else if (this.view === 1) { p = [m[0] + 1, 25, m[1] - 1.99]; l = [m[0] + 1, 0, m[1] - 2]; } else { p = [m[0] - Math.sin(h - 0.5) * 9, 4.2, m[1] + Math.cos(h - 0.5) * 9]; l = [m[0] + Math.sin(h) * 4, 0.8, m[1] - Math.cos(h) * 4]; } }
-    const P1 = new THREE.Vector3(...p), L1 = new THREE.Vector3(...l); if (!this.pp || k === 1) { this.pp = P1.clone(); this.ll = L1.clone(); } this.pp.lerp(P1, k); this.ll.lerp(L1, k); this.cam.position.copy(this.pp); this.cam.lookAt(this.ll);
+    const P1 = new THREE.Vector3(...p), L1 = new THREE.Vector3(...l); if (!this.pp || k === 1) { this.pp = P1.clone(); this.ll = L1.clone(); } this.pp.lerp(P1, k); this.ll.lerp(L1, k); this.cam.position.copy(this.pp); this.cam.lookAt(this.ll); const L = this.G.pad.look; if (this.phase !== 1 && !this.end) { L.ease(this.G.dt, this.v > 0.5, 2.5); L.swing(this.cam, this.ll, mid.copy(this.phase ? this.G.bertie.position : this.G.shark.position).setY(1.2), this.G.dt, { solids: this.obs }); }
   }
   close() {
     this.end = 1; const G = this.G, sc = Math.round(this.clean * 0.6 + this.pat * 0.4); G.trip.hitch = sc / 100; G.trip.bent = !!(G.shark.bent || G.bertie.bent); G.keep('drive'); const el1 = G.honour('hitch', sc >= 60), paid = G.earn(sc * 1.5); A.S.cheer(); this.say('k_out', 1); this.yell('t_out'); this.live = false; hud().classList.add('ended');

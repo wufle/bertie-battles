@@ -3,6 +3,7 @@
 import { clamp } from './lib.js';
 import { $, el, hud, input, flash, stripes } from './ui.js';
 import * as A from './audio.js';
+import { Look } from './look.js';
 
 const CODES = { 96: 'cross', 97: 'circle', 99: 'square', 100: 'triangle', 102: 'l1', 103: 'r1', 104: 'l2', 105: 'r2', 106: 'l3', 107: 'r3', 108: 'options', 109: 'share', 19: 'up', 20: 'down', 21: 'left', 22: 'right', 23: 'cross' };
 // what a PlayStation pad's buttons are numbered underneath, with Sony's own driver on the phone and without it
@@ -20,7 +21,7 @@ export function layout(i) {
 const dead = v => Math.abs(v) < DEAD ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - DEAD) / (0.97 - DEAD));
 
 const svg = d => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
-const G_ = { cross: svg('<path d="M5 5 15 15M15 5 5 15"/>'), circle: svg('<circle cx="10" cy="10" r="5.6"/>'), square: svg('<path d="M5 5h10v10H5z"/>'), triangle: svg('<path d="M10 4 16 14.5H4z"/>'), l1: 'L1', r1: 'R1', l2: 'L2', r2: 'R2', options: 'Options' };
+const G_ = { cross: svg('<path d="M5 5 15 15M15 5 5 15"/>'), circle: svg('<circle cx="10" cy="10" r="5.6"/>'), square: svg('<path d="M5 5h10v10H5z"/>'), triangle: svg('<path d="M10 4 16 14.5H4z"/>'), l1: 'L1', r1: 'R1', l2: 'L2', r2: 'R2', options: 'Options', r3: 'R3' };
 const key = k => `<kbd class="${k}">${G_[k] || k}</kbd>`;
 const list = rows => `<dl>${rows.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`;
 
@@ -35,7 +36,7 @@ const WORDS = [
 
 export class Pad {
   constructor(G) {
-    this.G = G; this.dev = new Map(); this.down = {}; this.fresh = []; this.lx = this.ly = this.rx = this.ry = 0; this.on = false; this.mode = 'none'; this.open = false; this.at = null; this.idx = {}; this.rep = 0; this.t = 0; this.x = this.y = 0; this.zone = '';
+    this.G = G; this.dev = new Map(); this.down = {}; this.fresh = []; this.lx = this.ly = this.rx = this.ry = 0; this.on = false; this.mode = 'none'; this.open = false; this.at = null; this.idx = {}; this.rep = 0; this.t = 0; this.x = this.y = 0; this.zone = ''; this.look = new Look(); this.gas = this.rt = 0;
     input.words = t => { if (this.on) for (const [a, b] of WORDS) t = t.split(a).join(b); return t; };
     this.native = false; window.padNative = {
       add: (id, info) => { this.native = true; if (this.dev.has(id)) return; this.dev.set(id, { ...layout(info), b: {}, a: null, seen: [] }); this.plugged(); },
@@ -48,7 +49,7 @@ export class Pad {
     addEventListener('blur', () => this.clear());
   }
   get live() { return this.mode === 'pad'; }
-  clear() { for (const d of this.dev.values()) d.b = {}; this.fresh = []; this.release(); input.pad = null; }
+  clear() { for (const d of this.dev.values()) d.b = {}; this.fresh = []; this.release(); input.pad = null; this.gas = 0; this.look.reset(); }
   release() { if (this.held) { this.fire(this.held, 'pointerup'); this.held = null; } if (this.horn) { this.fire(this.horn, 'pointerup'); A.hornUp(); this.horn = null; } }
 
   // ---- plugging in and out
@@ -58,12 +59,12 @@ export class Pad {
     if (this.G.name === 'pack') this.G.cur?.drop?.(); this.note('Controller unplugged. The on-screen buttons are back.'); this.G.pause();
   }
   note(t) { flash(`<small>${t}</small>`, 'walk', 2600); }
-  show(v) { this.on = v; document.body.classList.toggle('pad', v); if (!v) { this.mark(null); this.release(); input.pad = null; this.hand?.remove(); this.hand = null; this.strip(''); this.zone = ''; } }
+  show(v) { this.on = v; document.body.classList.toggle('pad', v); if (!v) { this.look.reset(); this.mark(null); this.release(); input.pad = null; this.hand?.remove(); this.hand = null; this.strip(''); this.zone = ''; } }
   touch() { if (this.G.name === 'pack') this.G.cur?.drop?.(); this.show(false); }
   /** What everything does, and whether to use it. Also opened from the menu and the pause card. */
   ask() {
     if (this.open) return; this.open = true; this.clear(); A.quiet(); A.hornUp(); this.mark(null); const p = el('div', '', '', document.body); p.id = 'pad';
-    const c = el('div', 'card padcard', `${stripes}<h2>Controller connected</h2><div class="cols"><section><h3>Driving</h3>${list([['Left stick', 'Steer'], [key('r2'), 'Go'], [key('l2'), 'Brake, reverse'], [key('circle'), 'Horn'], [key('square'), 'Wave'], [key('triangle'), 'Change view'], [key('l1'), 'Settle the girls'], [key('cross'), 'Handbrake'], ['D-pad up', 'Hybrid or EV']])}</section><section><h3>Packing</h3>${list([['Left stick', 'Move the hand'], ['D-pad', 'Jump between gear'], [key('cross'), 'Pick up, put down'], [key('square'), 'Turn it'], [key('circle'), 'Put it back'], [key('r1'), 'She\'ll be right']])}</section><section><h3>Driver's seat</h3>${list([['Right stick', 'Look around'], [key('r1'), 'Look back'], [key('triangle'), 'Bigger mirror']])}<h3>Menus</h3>${list([['D-pad', 'Move'], [key('cross'), 'Choose'], [key('circle'), 'Back'], [key('options'), 'Pause']])}</section></div>`, p), row = el('div', 'row', '', c);
+    const c = el('div', 'card padcard', `${stripes}<h2>Controller connected</h2><div class="cols"><section><h3>Driving</h3>${list([['Left stick', 'Steer'], ['Right stick', 'Look. Press for behind'], [key('r2'), 'Go. Squeeze gently'], [key('l2'), 'Brake, reverse'], [key('circle'), 'Horn'], [key('square'), 'Wave'], [key('triangle'), 'Change view'], [key('l1'), 'Settle the girls'], [key('cross'), 'Handbrake'], ['D-pad up', 'Hybrid or EV']])}</section><section><h3>Packing</h3>${list([['Left stick', 'Move the hand'], ['D-pad', 'Jump between gear'], [key('cross'), 'Pick up, put down'], [key('square'), 'Turn it'], [key('circle'), 'Put it back'], [key('r1'), 'She\'ll be right']])}</section><section><h3>Driver's seat</h3>${list([['Right stick', 'Look around'], [key('r1'), 'Look back'], [key('triangle'), 'Bigger mirror']])}<h3>Menus</h3>${list([['D-pad', 'Move'], [key('cross'), 'Choose'], [key('circle'), 'Back'], [key('options'), 'Pause']])}</section></div>`, p), row = el('div', 'row', '', c);
     const use = el('button', 'btn primary', 'Use the controller', row), no = el('button', 'btn', 'Stick with touch', row); use.addEventListener('click', () => this.choose('pad')); no.addEventListener('click', () => this.choose('touch')); this.since = this.t;
   }
   close() { this.open = false; $('#pad')?.remove(); this.mark(null); }
@@ -79,6 +80,7 @@ export class Pad {
       for (const k in d.b) if (d.b[k]) b[k] = true;
     }
     for (const k of ['left', 'right', 'up', 'down', 'l2', 'r2']) if (b[k] && !this.down[k] && !this.fresh.includes(k)) this.fresh.push(k);
+    if (s[5] > 0.02 && s[5] < 0.98) this.soft = true; this.rt = this.soft ? clamp((s[5] - 0.08) / 0.88, 0, 1) : b.r2 ? 1 : 0; // some pads only say pressed or not
     this.down = b; [this.lx, this.ly, this.rx, this.ry] = s.slice(0, 4).map(dead);
   }
   /** Android's axes, sorted into left x, left y, right x, right y, L2, R2, D-pad x, D-pad y. */
@@ -102,10 +104,12 @@ export class Pad {
     this.enter(G.sat ? 'seat' : G.name); this.drive(c, dt, hit);
   }
   drive(c, dt, hit) {
-    const d = this.down; input.pad = { steer: d.left ? -1 : d.right ? 1 : this.lx, go: !!d.r2, brake: !!d.l2 }; for (const [q, v] of [['.pedal.go', d.r2], ['.pedal.brake', d.l2]]) $(q)?.classList.toggle('on', !!v);
+    const d = this.down, road = this.G.name === 'drive' || this.G.name === 'south', want = d.r2 ? Math.max(0.12, this.rt ** 1.4) : 0; this.gas += clamp(want - this.gas, -dt * 5, dt * (road ? 0.8 : 0.55)); // builds up gently however hard it's pulled
+    if (this.lookRun !== this.G.run) { this.lookRun = this.G.run; this.look.reset(); } if (!this.G.sat) this.look.stick(this.rx, this.ry, !!d.r3, dt); else this.look.reset();
+    input.pad = { steer: d.left ? -1 : d.right ? 1 : this.lx, gas: this.gas, go: !!d.r2, brake: !!d.l2 }; for (const [q, v] of [['.pedal.go', d.r2], ['.pedal.brake', d.l2]]) $(q)?.classList.toggle('on', !!v);
     if (hit('circle')) { const h = $('.act.horn'); if (h && !hud().matches('.ended,.atservo')) { this.horn = h; this.fire(h, 'pointerdown'); if (!d.circle) setTimeout(() => { if (this.horn === h) { this.horn = null; A.hornUp(); } }, 250); } } if (hit('square')) { const w = $('.act.wave'); if (w && !hud().classList.contains('atservo')) this.fire(w, 'pointerdown'); }
     if (hit('l1')) $('.settle.show')?.click(); if (hit('up')) $('.power')?.click(); if (hit('cross')) { const b = [...document.querySelectorAll('.btn.park')].find(e => this.seen(e)); if (b?.matches('.hold')) { this.held = b; this.fire(b, 'pointerdown'); if (!d.cross) this.release(); } else b?.click(); }
-    if (this.G.sat) this.head(dt, hit); else if (hit('triangle')) $('.viewbtn')?.click();
+    if (this.G.sat) this.head(dt, hit); else if (hit('triangle')) { this.look.reset(); $('.viewbtn')?.click(); }
   }
   /** In the driver's seat: the right stick turns your head, R1 looks back, triangle goes round the mirrors. */
   head(dt, hit) {
@@ -150,7 +154,7 @@ export class Pad {
   enter(z) {
     const card = z === 'card' ? $('#modal').firstChild : null; if (this.zone === z && card === this.cardWas) { if (this.hintT && this.t > this.hintT) { this.hintT = 0; $('#padhint')?.classList.remove('show'); } return; }
     if (z !== this.zone || card) this.since = z === 'card' || z === 'jobs' ? this.t : this.since; this.zone = z; this.cardWas = card; if (z !== 'pack' && this.hand) { this.hand.remove(); this.hand = null; }
-    const K = key, H = { jobs: this.G.name === 'pack' ? `${K('cross')} do the job, right stick looks around` : `${K('cross')} do the job`, pack: `${K('cross')} pick up, put down<br>${K('square')} turn<br>${K('circle')} put back<br>${K('r1')} she'll be right`, seat: `${K('r2')} go ${K('l2')} brake, reverse ${K('r1')} look back ${K('triangle')} mirrors`, drive: `${K('r2')} go ${K('l2')} brake ${K('circle')} horn ${K('square')} wave ${K('triangle')} view` }; H.south = H.drive; H.dongara = `${K('r2')} drive ${K('l2')} reverse ${K('circle')} toot ${K('triangle')} view`; H.hitch = H.park = `${K('r2')} drive ${K('l2')} reverse ${K('triangle')} view`; this.strip(H[z] || '', z === 'pack' ? 0 : 9);
+    const K = key, H = { jobs: this.G.name === 'pack' ? `${K('cross')} do the job, right stick looks around` : `${K('cross')} do the job`, pack: `${K('cross')} pick up, put down<br>${K('square')} turn<br>${K('circle')} put back<br>${K('r1')} she'll be right`, seat: `${K('r2')} go ${K('l2')} brake, reverse ${K('r1')} look back ${K('triangle')} mirrors`, drive: `Right stick looks around ${K('r2')} go ${K('l2')} brake ${K('circle')} horn ${K('square')} wave ${K('triangle')} view` }; H.south = H.drive; H.dongara = `Right stick looks around ${K('r2')} drive ${K('l2')} reverse ${K('circle')} toot ${K('triangle')} view`; H.hitch = H.park = `Right stick looks around ${K('r2')} drive ${K('l2')} reverse ${K('triangle')} view`; this.strip(H[z] || '', z === 'pack' ? 0 : 9);
   }
   strip(t, secs) { let h = $('#padhint'); if (!h) { if (!t) return; h = el('div', '', '', document.body); h.id = 'padhint'; } h.classList.toggle('show', !!t); if (t) h.innerHTML = t; this.hintT = secs ? this.t + secs : 0; }
 }

@@ -95,21 +95,22 @@ const signs = () => { const taken = [...LEGS.flatMap(l => { const c0 = o => Math
 
 /** Switch between the drive up ('north') and the drive back down ('south'). Build a new Road afterwards. */
 export function useRoute(k) {
-  ROUTE = ROUTES[k]; LEGS = ROUTE.legs; TRIP = ROUTE.trip; KM_TOTAL = ROUTE.km; N = Math.ceil((TRIP + 900) / STEP) + 60;
+  ROUTE = ROUTES[k]; LEGS = ROUTE.legs; TRIP = ROUTE.trip; KM_TOTAL = ROUTE.km; N = Math.ceil((TRIP + 1400) / STEP) + 60;
   SPOTS = (k === 'north' ? LANDMARKS.map(l => ({ ...l, base: l })) : LANDMARKS.filter(l => l.back).map(l => ({ ...l, base: l, km: l.back, d: -l.d, yaw: -l.yaw }))).map(l => ({ ...l, s: sAt(l.km) })); PADS = SPOTS.filter(l => l.r || l.pad).map(l => ({ s: l.s, d: l.d, r: l.r || l.pad }));
   SERVOS = stops[k].map(([i, name, price]) => ({ s: LEGS[i].s0 + 260, name, price, town: LEGS[i].name })); signs();
 }
-const STEP = 4, OFFSET = 200; let N = 0; useRoute('north'); // samples start 200 m before the line
+const STEP = 4, OFFSET = 600; let N = 0; useRoute('north'); // samples start 600 m before the line, so there's something to see out the back
 const mixLeg = (s, f) => { const i = legAt(s), l = LEGS[i], n = LEGS[i + 1]; if (!n) return f(l); const t = smooth(l.s0 + l.len - 90, l.s0 + l.len + 1, s) ; return t ? lerp(f(l), f(n), t) : f(l); };
 const noise = (() => { const r = rng(77), g = Array.from({ length: 4096 }, () => r()); const at = (x, y) => g[(((x * 73) ^ (y * 151)) >>> 0) % 4096]; return (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = smooth(0, 1, x - X), v = smooth(0, 1, y - Y); return lerp(lerp(at(X + 999, Y + 999), at(X + 1000, Y + 999), u), lerp(at(X + 999, Y + 1000), at(X + 1000, Y + 1000), u), v); }; })();
 
 const postGeo = new THREE.BoxGeometry(0.1, 1, 0.04).translate(0, 0.5, 0), reflGeo = new THREE.BoxGeometry(0.104, 0.12, 0.05).translate(0, 0.85, 0), postMat = std(0xf0efe9, 0.6), reflMat = std(0xe04a22, 0.3, 0, { emissive: 0xc02a10, emissiveIntensity: 0.5 });
 /** A landmark, built once for each direction and kept. */
 export const ready = l => (l.base.built ||= {})[ROUTE.to] ||= l.make();
+const DULL = new THREE.Color().setRGB(0.86, 0.82, 0.86);
 /** The same look as a rough standard material for a fraction of the work: sky and ground light as two colours instead of a reflection. */
-const plain = (m, amb) => {
-  let map = m.map; if (map) { map = map.clone(); map.anisotropy = 2; map.needsUpdate = true; } const q = new THREE.MeshLambertMaterial({ vertexColors: m.vertexColors, map }); if (m.vertexColors) q.color.setRGB(0.86, 0.82, 0.86);
-  q.onBeforeCompile = s => { s.uniforms.amb = amb; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float amb;').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance += PI * amb * mix(vec3(.225,.162,.117), vec3(.41,.57,.92), .5 + .5 * inverseTransformDirection(normal, viewMatrix).y);'); }; return q;
+export const plain = (m, amb) => {
+  let map = m.map; if (map) { map = map.clone(); map.anisotropy = 2; map.needsUpdate = true; } const q = new THREE.MeshLambertMaterial({ vertexColors: m.vertexColors, map, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, blending: m.blending, depthTest: m.depthTest, depthWrite: m.depthWrite, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity }); q.color.copy(m.color); if (m.vertexColors) q.color.multiply(DULL);
+  q.onBeforeCompile = s => { s.uniforms.amb = amb; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float amb;').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance += PI * ' + m.envMapIntensity.toFixed(3) + ' * amb * mix(vec3(.225,.162,.117), vec3(.41,.57,.92), .5 + .5 * inverseTransformDirection(normal, viewMatrix).y);'); }; q.customProgramCacheKey = () => 'plain' + m.envMapIntensity.toFixed(3); return q;
 };
 export class Road {
   constructor(scene) {
@@ -161,17 +162,17 @@ export class Road {
     const swap = c => c.traverse(o => { if (!o.isMesh) return; const i = (on ? this.fine : this.flat).indexOf(o.material); if (i >= 0) o.material = (on ? this.flat : this.fine)[i]; }); for (const c of this.chunks.values()) swap(c); if (this.job) swap(this.job.g);
   }
   update(S) {
-    const c0 = Math.floor((S - 60) / this.CH), c1 = Math.floor((S + 470) / this.CH), c2 = Math.floor((S + 570) / this.CH); if (this.amb) this.amb.value = this.scene.environmentIntensity;
-    if (this.job && (this.job.k < c0 || this.job.k > c2)) { this.chunks.set(this.job.k, this.job.g); this.job = null; }
-    for (const [k, c] of this.chunks) if (k < c0 || k > c2) { this.scene.remove(c); c.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh) o.geometry.dispose(); }); this.chunks.delete(k); }
-    for (let k = c0; k <= c1; k++) if (!this.chunks.has(k)) { this.build(k); if (this.warm) break; }
+    const c0 = Math.floor((S - 60) / this.CH), cb = Math.max(-6, Math.floor((S - 440) / this.CH)), /* kept, for looking behind */ c1 = Math.floor((S + 470) / this.CH), c2 = Math.floor((S + 570) / this.CH); if (this.amb) this.amb.value = this.scene.environmentIntensity;
+    if (this.job && (this.job.k < cb || this.job.k > c2)) { this.chunks.set(this.job.k, this.job.g); this.job = null; }
+    for (const [k, c] of this.chunks) if (k < cb || k > c2) { this.scene.remove(c); c.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh) o.geometry.dispose(); }); this.chunks.delete(k); }
+    for (let k = this.warm ? c0 : cb; k <= c1; k++) if (!this.chunks.has(k)) { this.build(k); if (this.warm) break; }
     // the next stretch goes up a little each frame, out past the haze, so there's never a hiccup
     if (this.warm) { if (!this.job) for (let k = c1 + 1; k <= c2; k++) if (!this.chunks.has(k)) { this.start(k); break; } if (this.job) { const t = performance.now(); while (this.job && performance.now() - t < 1.5) this.more(); } }
-    for (const [k, c] of this.chunks) { c.visible = k <= c1; if (k === c1 || c.userData.far !== (this.thin && k * this.CH > S + 200)) { const far = c.userData.far = !!this.thin && k * this.CH > S + 200; for (const im of c.userData.veg) im.count = far ? Math.ceil(im.userData.n * 0.45) : im.userData.n; } }
+    for (const [k, c] of this.chunks) { c.visible = k <= c1 && (k >= c0 || !!this.behind); if (k === c1 || c.userData.far !== (this.thin && k * this.CH > S + 200)) { const far = c.userData.far = !!this.thin && k * this.CH > S + 200; for (const im of c.userData.veg) im.count = far ? Math.ceil(im.userData.n * 0.45) : im.userData.n; } }
     this.warm = true; const o = this.at(S); this.sea.position.x = o.x; this.sea.position.z = o.z;
     const pink = clamp(mixLeg(clamp(S + 60, 0, TRIP - 1), l => l.pink ? 1 : 0), 0, 1); this.sea.material.color.copy(this.seaBlue).lerp(this.seaPink, pink);
   }
-  tick(t) { for (const c of this.chunks.values()) for (const f of c.userData.tick) f(t); }
+  tick(t) { for (const c of this.chunks.values()) if (c.visible) for (const f of c.userData.tick) f(t); }
   /** The slip lane and concrete apron, laid just over the ground. */
   forecourt(V) {
     const pos = [], idx = [], col = [], uv = [], O = {}, C = new THREE.Color(), n = 39; let row = 0;

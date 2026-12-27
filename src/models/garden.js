@@ -60,8 +60,11 @@ export function conifers(seed, L) {
   const g = new THREE.Group(), m = new THREE.Mesh(p.geo(), leafy()); m.castShadow = true; g.add(m); return g;
 }
 /** Lots of one plant. list: [x, z, size, y]. tint: colours to mix through it. */
-export function plantOut(s, kind, list, { cast = false, tint } = {}) {
-  const im = new THREE.InstancedMesh(plants[kind](), leafy(), list.length), m = new THREE.Matrix4(), r = rng(list.length + 7), C = new THREE.Color(); list.forEach(([x, z, g = 1, y = 0], i) => { im.setMatrixAt(i, m.makeRotationY(r() * 6.28).scale(V3(g * (0.9 + r() * 0.2), g * (0.85 + r() * 0.3), g * (0.9 + r() * 0.2))).setPosition(x, y, z)); if (tint) im.setColorAt(i, C.set(tint[i % tint.length]).multiplyScalar(0.85 + r() * 0.3)); }); im.castShadow = cast; im.frustumCulled = false; s.add(im); return im;
+export function plantOut(s, kind, list, { cast = false, tint, near = false } = {}) {
+  const m = new THREE.Matrix4(), r = rng(list.length + 7), C = new THREE.Color(), cells = new Map(), CELL = near ? 34 : 70;
+  list.forEach(([x, z, g = 1, y = 0], i) => { m.makeRotationY(r() * 6.28).scale(V3(g * (0.9 + r() * 0.2), g * (0.85 + r() * 0.3), g * (0.9 + r() * 0.2))).setPosition(x, y, z); if (tint) C.set(tint[i % tint.length]).multiplyScalar(0.85 + r() * 0.3); const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); if (!cells.has(k)) cells.set(k, []); cells.get(k).push([m.clone(), tint && C.clone()]); });
+  // in patches, so the ones behind you aren't drawn. near: too small to see from far off
+  for (const L of cells.values()) { const im = new THREE.InstancedMesh(plants[kind](), leafy(), L.length); L.forEach(([a, b], i) => { im.setMatrixAt(i, a); if (b) im.setColorAt(i, b); }); im.castShadow = cast; im.computeBoundingSphere(); s.add(im); if (near) (s.userData.tufts ||= []).push(im); }
 }
 export function tree(kind, size = 1) { const t = new THREE.Mesh(plants[kind](), leafy()); t.scale.setScalar(size); t.castShadow = true; return t; }
 

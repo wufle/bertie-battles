@@ -21,9 +21,10 @@ export function rigStep(r, v, steer, dt) { const w = v * Math.tan(steer) / L, ph
 /** The four who turn up wherever there's a van being reversed. */
 export const BLOKES = [['Kev', { hat: 'akubra', hatCol: 0x8a6a45, shirt: 0xc9b27c, beard: 0xb9b2a8, belly: 0.24 }], ['Dazza', { hat: 'bucket', hatCol: 0xe6e0cf, shirt: 0xd8542e, belly: 0.32, chair: 0x2b4e85 }], ['Nugget', { hat: 'cap', hatCol: 0xc2281e, shirt: 0x24272b, belly: 0.12, shorts: 0x2b3f66, chair: 0x8c3a2a }], ['Col', { hat: 'none', shirt: 0x4b8aa0, belly: 0.18, skin: 0xc98a66 }]];
 
+const mid = new THREE.Vector3();
 export class Park {
   constructor(G) {
-    this.G = G; const s = this.scene = new THREE.Scene(); this.sky = new Sky(s, G.renderer, { shadow: 13, far: 260 }); this.sky.set('golden'); this.cam = new THREE.PerspectiveCamera(50, 1, 0.2, 900);
+    this.G = G; const s = this.scene = new THREE.Scene(); this.sky = new Sky(s, G.renderer, { shadow: 13, far: 260 }); this.sky.set('golden'); this.cam = new THREE.PerspectiveCamera(50, 1, 0.5, 900);
     const ground = tex(1024, 1024, (c, w, h) => { const X = x => (x + 32) / 64 * w, Z = z => (z + 32) / 64 * h; c.fillStyle = '#8f9a4c'; c.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { c.fillStyle = `hsla(${50 + Math.random() * 40},${30 + Math.random() * 25}%,${28 + Math.random() * 32}%,.4)`; c.fillRect(Math.random() * w, Math.random() * h, 2, 3); } for (let i = 0; i < 40; i++) { const x = Math.random() * w, y = Math.random() * h, q = 30 + Math.random() * 40, g = c.createRadialGradient(x, y, 0, x, y, q); g.addColorStop(0, 'rgba(190,112,66,.6)'); g.addColorStop(1, 'rgba(190,112,66,0)'); c.fillStyle = g; c.fillRect(x - q, y - q, q * 2, q * 2); }
       c.fillStyle = '#b5714a'; c.fillRect(0, Z(-4.6), w, Z(4.6) - Z(-4.6)); for (let i = 0; i < 9000; i++) { c.fillStyle = Math.random() > 0.5 ? 'rgba(232,180,140,.35)' : 'rgba(90,45,25,.28)'; c.fillRect(Math.random() * w, Z(-4.6) + Math.random() * (Z(4.6) - Z(-4.6)), 2, 2); } c.strokeStyle = 'rgba(90,50,30,.3)'; c.lineWidth = 7; for (const z of [-2.2, -0.6, 1, 2.6]) { c.beginPath(); c.moveTo(0, Z(z)); c.lineTo(w, Z(z)); c.stroke(); } });
     const g = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), new THREE.MeshStandardMaterial({ map: ground, roughness: 1 })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; s.add(g); const far = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), std(0xa8683c, 1)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; s.add(far);
@@ -68,7 +69,7 @@ export class Park {
     const G = this.G, r = this.r; G.shark.position.set(r.x + Math.sin(r.th) * AXR, 0, r.z - Math.cos(r.th) * AXR); G.shark.rotation.set(0, -r.th, 0, 'YXZ'); G.shark.roll(this.v * dt, this.st); G.bertie.position.set(r.x - Math.sin(r.th) * OH, 0, r.z + Math.cos(r.th) * OH); G.bertie.rotation.set(0, -r.tt, 0, 'YXZ'); G.bertie.roll(this.v * dt);
   }
   update(dt) {
-    this.t += dt; const c0 = this.ctl.tick(dt, 7), c = { ...(this.G.auto ? this.G.auto(this) : c0) }; const on = this.live && !this.end; c.steer = clamp(c.steer + this.kids.update(dt, on), -1, 1); const want = on ? (c.go ? 3.4 : c.brake ? -2.1 : 0) : 0; this.v += clamp(want - this.v, -dt * 3.6, dt * 3.6);
+    this.t += dt; const c0 = this.ctl.tick(dt, 7), c = { ...(this.G.auto ? this.G.auto(this) : c0) }; const on = this.live && !this.end; c.steer = clamp(c.steer + this.kids.update(dt, on), -1, 1); const want = on ? (c.go ? 3.4 * (c.gas ?? 1) : c.brake ? -2.1 : 0) : 0; this.v += clamp(want - this.v, -dt * 3.6, dt * (c.go && c.gas !== undefined && this.v > -0.05 ? 0.75 : 3.6));
     const r = this.r, rev = this.v < -0.02 || (c.brake && this.v < 0.3); const ts = c.steer * MAXS; this.st += clamp(ts - this.st, -dt * 2.6, dt * 2.6);
     const old = { ...r }; if (Math.abs(this.v) > 0.004) rigStep(r, this.v, this.st, dt); this.cool -= dt; const ph = r.th - r.tt;
     if (Math.abs(ph) > 1.12) { if (this.v < 0) { Object.assign(r, old); this.v = 0; if (this.jk <= 0) { this.jk = 3; this.lose(9); flash('Jackknife!', 'bad'); A.S.thud(); this.say('jack', true); } } } this.jk -= dt;
@@ -88,11 +89,11 @@ export class Park {
   }
   bubble() { const at = this.talker && this.talker.head.getWorldPosition(new THREE.Vector3()); if (at) at.y += 0.5; placeBubbles(this.G, this.cam, [{ el: this.bub, on: this.bubT > 0, at }, this.kids.bubble]); }
   camera(k) {
-    if (this.inSeat) { this.G.cab.sit(this.cam, this.st, this.v < -0.05, this.G.dt); this.pp = null; return; } this.G.cab.stand(this.cam, 50, 0.2);
+    if (this.inSeat) { this.G.cab.sit(this.cam, this.st, this.v < -0.05, this.G.dt); this.pp = null; return; } this.G.cab.stand(this.cam, 50, 0.5);
     const r = this.r, t = this.trailer(); let p, l; if (this.end) { const a = -0.62 + this.endT * 0.05; p = [BAY.x + Math.sin(a) * 11.8, 4.1, BAY.z - 2 - Math.cos(a) * 11.8]; l = [BAY.x, 0.7, BAY.z - 1.6]; }
     else if (this.view === 0) { // once in reverse, swing behind Bertie's tail so the ground he is heading for stays in shot
       this.back = clamp((this.back ?? 0) + (this.dir < 0 ? 1 : -1) * this.G.dt * 0.9, 0, 1); const q = smooth(0, 1, this.back), m = [lerp((r.x + t.x) / 2, t.x, q), lerp((r.z + t.z) / 2, t.z, q)], h = lerp(r.th, r.tt, lerp(0.35, 0.85, q)), d = lerp(9.5, 11.5, q), f = lerp(0.8, -2.6, q); p = [m[0] - Math.sin(h) * d, lerp(10.8, 13.5, q), m[1] + Math.cos(h) * d]; l = [m[0] + Math.sin(h) * f, 0, m[1] - Math.cos(h) * f]; } else if (this.view === 1) { p = [lerp(0, r.x, 0.3), 24, 4.2]; l = [lerp(0, r.x, 0.3), 0, 4]; } else { p = [2.6, 2.5, -10.5]; l = [clamp(t.x * 0.6 + r.x * 0.4, -14, 14), 0.8, clamp(t.z, 2, 10)]; }
-    const P1 = new THREE.Vector3(...p), L1 = new THREE.Vector3(...l); if (!this.pp || k === 1) { this.pp = P1.clone(); this.ll = L1.clone(); } this.pp.lerp(P1, k); this.ll.lerp(L1, k); this.cam.position.copy(this.pp); this.cam.up.set(0, this.view === 1 && !this.end ? 0 : 1, this.view === 1 && !this.end ? -1 : 0); this.cam.lookAt(this.ll);
+    const P1 = new THREE.Vector3(...p), L1 = new THREE.Vector3(...l); if (!this.pp || k === 1) { this.pp = P1.clone(); this.ll = L1.clone(); } this.pp.lerp(P1, k); this.ll.lerp(L1, k); this.cam.position.copy(this.pp); this.cam.up.set(0, this.view === 1 && !this.end ? 0 : 1, this.view === 1 && !this.end ? -1 : 0); this.cam.lookAt(this.ll); const L = this.G.pad.look; if (!this.end) { L.ease(this.G.dt, this.v > 0.5, 2.5); L.swing(this.cam, this.ll, mid.copy(this.G.bertie.position).setY(1.2), this.G.dt, { solids: this.obs }); }
   }
   win() {
     if (this.end || !this.inBay()) return; const t = this.trailer(), a = Math.abs(Math.atan2(Math.sin(this.r.tt), Math.cos(this.r.tt))); this.align = clamp(1 - Math.abs(t.x - BAY.x) * 0.5 - a * 1.6 - Math.abs(t.z - BAY.z) * 0.12, 0, 1); this.close(true);
