@@ -39,6 +39,7 @@ const YELL = {
   any: ['ARE WE THERE YET?', 'I NEED TO WEE!', 'I\'M HUNGRY!', 'SHE\'S TOUCHING ME!', 'SHE\'S ON MY SIDE!', 'SHE\'S BREATHING ON ME!', 'CAN WE GET MACCAS?', 'I FEEL SICK!', 'I DROPPED MY DRINK!', 'I CAN\'T FIND MY OTHER CROC!'],
   hitch: ['HAVE WE LEFT YET?', 'WHY IS EVERYONE YELLING?', 'KERRY\'S WAVING! HI KERRY!', 'I FORGOT MY PILLOW!'],
   drive: ['ROO! ROO! OH, IT\'S A ROCK.', 'I SPY WITH MY LITTLE EYE...', 'PLAY THAT SONG AGAIN!', 'WHAT\'S THAT SMELL?', 'HOW MANY MORE MINUTES?'],
+  dongara: ['IT\'S GOT A JUMPING PILLOW!', 'WHAT\'S IN THE BOX ON WHEELS?', 'CAN WE GO TO THE BEACH NOW?', 'WHY IS THAT BLOKE IN HIS DRESSING GOWN?', 'I WANT A BIKE!'],
   park: ['CAN WE SWIM NOW?', 'EVERYONE\'S LOOKING AT US!', 'WHERE\'S THE JUMPING PILLOW?', 'THAT MAN\'S LAUGHING AT YOU!'],
 };
 const BACK = ['DID NOT!', 'DID TOO!', 'SHE STARTED IT!', 'STOP COPYING ME!', 'STOP COPYING ME!', 'NO, YOU ARE!', 'GIVE IT BACK!'];
@@ -51,6 +52,8 @@ export class Kids {
   constructor(G, where, first = 9) { this.G = G; this.lines = [...YELL[where], ...YELL.any]; this.t = 0; this.next = first; this.on = 0; this.k = 0; this.said = []; this.el = el('div', 'bubble kid', '', hud()); this.haze = el('div', 'haze', '', hud()); this.btn = onTap(el('button', 'settle', 'Settle, you two!', hud()), () => this.settle()); this.at = new THREE.Vector3(); }
   get bubble() { const s = this.G.sat && SEATS[this.who]; this.G.shark.localToWorld(s ? this.at.set(s[0], s[1] + 0.17, s[2]) : this.at.set(0, 1.7, 0.5)); return { el: this.el, on: this.el.classList.contains('show'), at: this.at }; }
   speak(first) { const i = this.who = first ? Math.floor(Math.random() * 2) : 1 - this.who, pool = first ? this.lines.filter(q => !this.said.includes(q)) : BACK, line = pick(pool.length ? pool : this.lines); if (first) this.said = [...this.said, line].slice(-6); const [name, cls, svg] = GIRLS[i]; this.el.className = `bubble kid ${cls}`; this.el.innerHTML = `${svg}<div><b>${name}</b>${line}</div>`; void this.el.offsetWidth; this.el.classList.add('show'); this.till = this.t + 1.9; this.again = this.t + 2.1; A.S.kid(i); }
+  /** One line about something that's just happened, without setting them off. */
+  remark(line) { if (this.on) return; this.speak(true); const b = this.el.querySelector('b'); while (b.nextSibling) b.nextSibling.remove(); b.after(line); this.till = this.t + 2.6; }
   start() { this.on = 1; this.end = this.t + 7.5; this.btn.classList.add('show'); this.speak(true); vibrate(30); }
   settle() { if (!this.on) return; this.stop(38 + Math.random() * 20); flash(`<small>"${pick(HUSH)}"</small>`, 'walk', 1300); A.S.tap(); }
   stop(gap) { this.on = 0; this.next = this.t + gap; this.till = 0; this.btn.classList.remove('show'); }

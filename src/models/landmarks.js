@@ -97,7 +97,7 @@ function naturalBridge() { const b = new Builder(); layers(b, 0, 0, 7, 8, -3, 21
 function redBluff() { const b = new Builder(); layers(b, 0, 0, 24, 30, -3, 26, 21); layers(b, -20, 14, 15, 17, -3, 15, 22); layers(b, 18, -26, 20, 20, -3, 20, 23); return done(b); }
 
 /**
- * Where they go. km: real distance from Perth, roughly. d: metres right of the road (negative is the ocean side). r: cleared ground around it.
+ * Where they go. km: real distance from Perth, roughly. back: distance from Kalbarri, for the ones you pass again on the way down to Dongara. d: metres right of the road (negative is the ocean side). r: cleared ground around it.
  * sea: stands in the water. yaw: which way the front turns. sign: gets a brown tourist sign first. name: shown in the trip bar as you go past.
  */
 export const LANDMARKS = [
@@ -107,16 +107,16 @@ export const LANDMARKS = [
   { km: 197, d: -24, r: 10, yaw: 0.75, make: crays, name: 'Cervantes', sign: 'CERVANTES\nCRAYFISH' },
   { km: 239, d: -98, r: 0, yaw: 0, sea: 1, make: jetty, deck: 1, name: 'Jurien Bay Jetty' },
   { km: 267, d: -15, r: 7, yaw: 0.6, make: sealions, name: 'Green Head', sign: 'SEA LIONS\nGREEN HEAD' },
-  { km: 346, d: -32, r: 15, yaw: 0.8, make: mill, name: 'Dongara Flour Mill', sign: 'OLD FLOUR MILL\nDONGARA' },
-  { km: 396, d: 34, r: 24, yaw: -0.8, make: greenough, name: 'Central Greenough', sign: 'HISTORIC VILLAGE\nGREENOUGH' },
-  { km: 403, d: -17, r: 9, yaw: 0, make: leaner, name: 'The leaning trees', sign: 'LEANING TREES' },
-  { km: 427, d: -40, r: 22, yaw: 0.8, make: cathedral, name: 'St Francis Xavier Cathedral' },
-  { km: 432, d: -72, r: 0, yaw: 1.1, make: silos, pad: 26, name: 'Port of Geraldton' },
-  { km: 446, d: -46, r: 26, yaw: 0.7, make: sydney, name: 'HMAS Sydney II Memorial', sign: 'HMAS SYDNEY II\nMEMORIAL' },
-  { km: 474.5, d: -34, r: 17, yaw: 0.8, make: araCoeli, name: 'Our Lady in Ara Coeli' },
-  ...[[473.6, -9.5], [476.4, 9.5], [475.8, -10.5], [479, 10], [490, 9.5], [491.5, -9.5]].map(([km, d], i) => ({ km, d, r: 2.5, yaw: d < 0 ? 1.9 + i * 0.2 : -1.9 - i * 0.2, make: () => sheep(i), ...(i === 1 ? { name: 'The painted sheep' } : {}) })),
-  { km: 516.5, d: 30, r: 26, yaw: -0.6, make: lynton, name: 'Lynton Convict Depot', sign: 'CONVICT DEPOT\nLYNTON' },
-  { km: 566, d: -104, r: 0, yaw: 0.9, sea: 1, make: naturalBridge, name: 'Natural Bridge', sign: 'NATURAL BRIDGE\nISLAND ROCK' },
-  { km: 568.5, d: -98, r: 0, yaw: 0.4, sea: 1, make: islandRock, name: 'Island Rock' },
-  { km: 579, d: -118, r: 0, yaw: 0.6, sea: 1, make: redBluff, name: 'Red Bluff', sign: 'RED BLUFF\nLOOKOUT' },
+  { back: 217, km: 346, d: -32, r: 15, yaw: 0.8, make: mill, name: 'Dongara Flour Mill', sign: 'OLD FLOUR MILL\nDONGARA' },
+  { back: 190, km: 396, d: 34, r: 24, yaw: -0.8, make: greenough, name: 'Central Greenough', sign: 'HISTORIC VILLAGE\nGREENOUGH' },
+  { back: 181, km: 403, d: -17, r: 9, yaw: 0, make: leaner, name: 'The leaning trees', sign: 'LEANING TREES' },
+  { back: 158, km: 427, d: -40, r: 22, yaw: 0.8, make: cathedral, name: 'St Francis Xavier Cathedral' },
+  { back: 150.5, km: 432, d: -72, r: 0, yaw: 1.1, make: silos, pad: 26, name: 'Port of Geraldton' },
+  { back: 133, km: 446, d: -46, r: 26, yaw: 0.7, make: sydney, name: 'HMAS Sydney II Memorial', sign: 'HMAS SYDNEY II\nMEMORIAL' },
+  { back: 110, km: 474.5, d: -34, r: 17, yaw: 0.8, make: araCoeli, name: 'Our Lady in Ara Coeli' },
+  ...[[473.6, -9.5], [476.4, 9.5], [475.8, -10.5], [479, 10], [490, 9.5], [491.5, -9.5]].map(([km, d], i) => ({ km, back: [101, 103, 105, 98, 92, 94.5][i], d, r: 2.5, yaw: d < 0 ? 1.9 + i * 0.2 : -1.9 - i * 0.2, make: () => sheep(i), ...(i === 1 ? { name: 'The painted sheep' } : {}) })),
+  { back: 66, km: 516.5, d: 30, r: 26, yaw: -0.6, make: lynton, name: 'Lynton Convict Depot', sign: 'CONVICT DEPOT\nLYNTON' },
+  { back: 27, km: 566, d: -104, r: 0, yaw: 0.9, sea: 1, make: naturalBridge, name: 'Natural Bridge', sign: 'NATURAL BRIDGE\nISLAND ROCK' },
+  { back: 20, km: 568.5, d: -98, r: 0, yaw: 0.4, sea: 1, make: islandRock, name: 'Island Rock' },
+  { back: 8, km: 579, d: -118, r: 0, yaw: 0.6, sea: 1, make: redBluff, name: 'Red Bluff', sign: 'RED BLUFF\nLOOKOUT' },
 ];

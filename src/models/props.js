@@ -140,7 +140,7 @@ export const LADIES = {
   tanya: { seated: false, drink: false, hat: 'ponytail', hair: 0x6a4128, shirt: 0xe4576b, shorts: 0x4a6a96, slim: true },
   kerry: { seated: false, drink: false, hat: 'curls', hair: 0xdedad2, shirt: 0x7a5fa8, dress: 0x7a5fa8, shorts: 0x7a5fa8, skin: 0xe2b094, belly: 0.02, glasses: true, feet: 'crocs' },
 };
-export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', hatCol = 0x33553a, beard = 0, skin = 0xd99b77, seated = true, belly = 0.1, drink = true, chair = 0x2f6a4d, hoodie = false, feet = 'thongs', hair = 0x6b4a32, dress = 0, glasses = false, slim = false, bare = false } = {}) {
+export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', hatCol = 0x33553a, beard = 0, skin = 0xd99b77, seated = true, belly = 0.1, drink = true, chair = 0x2f6a4d, hoodie = false, feet = 'thongs', hair = 0x6b4a32, dress = 0, glasses = false, slim = false, bare = false, robe = 0 } = {}) {
   const g = new THREE.Group(), b = new Builder(), S = c(skin), T = bare ? S : c(shirt), Q = c(shorts), k = c(0x1a1b1e); const y = seated ? 0.52 : 0.92;
   if (slim) { // fitted tee tucked into high-waisted shorts
     const turn = (pts, m) => b.add(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([r, h]) => new THREE.Vector2(r, y + h))).getPoints(28).map(q => (q.x = Math.max(0, q.x), q)), 28), m, { s: [1, 1, 0.74] });
@@ -157,6 +157,8 @@ export function makeBloke({ shirt = 0x2c4f86, shorts = 0x4c5240, hat = 'cap', ha
     b.add(limb([leg[0], [lerp(leg[0][0], K[0], 0.6), lerp(leg[0][1], K[1], 0.6), lerp(leg[0][2], K[2], 0.6)], K], [0.095, 0.088, 0.075], 9), Q).add(limb([K, [lerp(K[0], A[0], 0.5), lerp(K[1], A[1], 0.5), lerp(K[2], A[2], 0.5) + 0.02], A], long ? [0.08, 0.075, 0.055] : [0.06, 0.062, 0.04], 8), long ? Q : S);
     if (feet === 'crocs') b.add(limb([[A[0], 0.05, A[2] + 0.07], [A[0], 0.06, A[2] - 0.05], [A[0], 0.05, A[2] - 0.17]], [0.055, 0.062, 0.058], 8), c(0x4b5364)); else b.add(limb([[A[0], 0.05, A[2] + 0.04], [A[0], 0.045, A[2] - 0.14]], [0.045, 0.04], 7), S).add(rbox(0.1, 0.022, 0.28, 0.01), k, { p: [A[0], 0.012, A[2] - 0.06] }); }
   if (dress) { const D = c(dress); b.add(cyl(0.165, 0.29, 0.58, 18, true), D, { p: [0, y - 0.18, 0] }).add(cyl(0.29, 0.29, 0.03, 18), c(0xf3ead8), { p: [0, y - 0.47, 0] }); for (let i = 0; i < 34; i++) { const a = i * 2.4, v = Math.abs(Math.sin(i * 12.9) * 437.58) % 1, up = i % 3 === 0, r = up ? 0.193 : lerp(0.17, 0.292, v); b.add(sph(0.017, 6, 5), c([0xf3ead8, 0xf0b63c, 0xe8708a][i % 3]), { p: [Math.cos(a) * r, up ? y + 0.12 + v * 0.22 : y + 0.10 - v * 0.55, Math.sin(a) * r] }); } }
+  if (robe) { // dressing gown: past the knees, tied at the waist, shawl collar
+    const D = c(robe), t = c(new THREE.Color(robe).multiplyScalar(0.7).getHex()); b.add(cyl(0.2 + belly * 0.35, 0.265, 0.66, 18, true), D, { p: [0, y - 0.22, 0] }).add(cyl(0.268, 0.268, 0.03, 18), t, { p: [0, y - 0.54, 0] }).add(new THREE.TorusGeometry(0.195 + belly * 0.38, 0.02, 6, 20), t, { r: [1.571, 0, 0], p: [0, y + 0.08, 0] }); for (const e of [-1, 1]) b.add(tube([[e * 0.02, y + 0.1, -0.2 - belly * 0.4], [e * 0.07, y + 0.3, -0.18 - belly * 0.2], [e * 0.1, y + 0.45, -0.04]], 0.024, 6, 5), t).add(tube([[e * 0.02, y + 0.07, -0.21 - belly * 0.4], [e * 0.05, y - 0.14, -0.25 - belly * 0.3]], 0.011, 4, 5), t); }
   if (seated) { const C = c(chair), F = c(0x33363a); b.add(rbox(0.6, 0.035, 0.52, 0.01), C, { p: [0, y - 0.15, 0.02] }).add(rbox(0.58, 0.6, 0.035, 0.012), C, { p: [0, y + 0.18, 0.27], r: [0.18, 0, 0] }); for (const e of [-1, 1]) b.add(tube([[e * 0.3, 0.02, -0.24], [e * 0.31, y - 0.12, 0.24]], 0.013, 2, 5), F).add(tube([[e * 0.3, 0.02, 0.28], [e * 0.31, y - 0.12, -0.24]], 0.013, 2, 5), F).add(tube([[e * 0.31, y - 0.12, 0.24], [e * 0.3, y + 0.48, 0.34]], 0.013, 2, 5), F).add(rbox(0.055, 0.025, 0.46, 0.01), C, { p: [e * 0.33, y + 0.07, 0.02] }).add(tube([[e * 0.32, y - 0.14, -0.22], [e * 0.33, y + 0.06, -0.2]], 0.013, 2, 5), F); }
   g.add(mesh(b));
   // head turns to follow the action
@@ -224,8 +226,8 @@ export const bush = {
 // ---------------- roadside furniture ----------------
 const post = (b, x, h) => b.add(cyl(0.04, 0.04, h, 6), c(0x9aa0a4), { p: [x, h / 2, 0] });
 export function makeSign(text, { bg = '#0c6b3d', fg = '#fff', w = 3.4, h = 1.3, y = 1.5 } = {}) {
-  const g = new THREE.Group(), b = new Builder(); post(b, -w * 0.32, y + h); post(b, w * 0.32, y + h); b.add(rbox(w, h, 0.05, 0.02), c(0x8b9094), { p: [0, y + h / 2, -0.05] }); g.add(mesh(b));
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.985, h * 0.97), signMat(text, bg, fg, 512, Math.round(512 * h / w), `700 ${Math.round(512 * h / w / text.split('\n').length * 0.64)}px "Barlow Condensed"`)); m.position.set(0, y + h / 2, -0.018); g.add(m); return g;
+  const g = new THREE.Group(), b = new Builder(); post(b, -w * 0.32, y + h); post(b, w * 0.32, y + h); const out = w < 1.5 ? 0.13 : 0; b.add(rbox(w, h, 0.05, 0.02), c(0x8b9094), { p: [0, y + h / 2, out - 0.05] }); g.add(mesh(b));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.985, h * 0.97), signMat(text, bg, fg, 512, Math.round(512 * h / w), `700 ${Math.round(512 * h / w / text.split('\n').length * 0.64)}px "Barlow Condensed"`)); m.position.set(0, y + h / 2, out - 0.018); g.add(m); return g;
 }
 const wild = {};
 export function makeWarnSign(kind) { // yellow diamond with a drawn animal

@@ -1,6 +1,9 @@
 package au.bertie.battles;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -39,7 +42,15 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                return true; // the game never leaves its own page
+                // The game never leaves its own page. The one link out is to its own releases.
+                if (url.startsWith("https://github.com/wufle/bertie-battles/releases/")) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    } catch (ActivityNotFoundException e) {
+                        // no browser on this phone
+                    }
+                }
+                return true;
             }
 
             @Override

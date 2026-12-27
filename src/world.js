@@ -29,7 +29,7 @@ export class Sky {
     Object.assign(this.sun.shadow.camera, { left: -shadow, right: shadow, top: shadow, bottom: -shadow, near: 1, far: 90 }); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.04;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xb08a60, 0.5); scene.add(this.sun, this.sun.target, this.hemi);
     this.u = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color() },
-      clouds: { value: tex(512, 256, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); const r = rng(12); for (let i = 0; i < 46; i++) { const x = r() * w, y = h * (0.2 + r() * 0.7), n = 5 + r() * 9; for (let j = 0; j < n; j++) for (const wrap of [-w, 0, w]) { const X = x + (r() - 0.5) * 70 + wrap, Y = y + (r() - 0.5) * 9, R = 7 + r() * 15, g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2); } } }, { repeat: [1, 1], srgb: false }) } };
+      clouds: { value: tex(512, 256, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); const r = rng(12); for (let i = 0; i < 46; i++) { const x = r() * w, y = h * (0.2 + r() * 0.7), n = 5 + r() * 9; for (let j = 0; j < n; j++) { const ox = (r() - 0.5) * 70, Y = y + (r() - 0.5) * 9, R = 7 + r() * 15; for (const wrap of [-w, 0, w]) { const X = x + ox + wrap, g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2); } } } }, { repeat: [1, 1], srgb: false }) } };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 p; void main(){ p=position; vec4 q=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=q.xyww; }',
       fragmentShader: `uniform vec3 top,hor,sunDir,sunCol; uniform sampler2D clouds; varying vec3 p;
@@ -53,38 +53,53 @@ export class Sky {
 
 // ---------------------------------------------------------------- the trip
 // len: metres driven in the game. km: distance shown from Perth. sea: how far left (west) the water starts.
-export const LEGS = [
-  { name: 'Perth', blurb: 'Northern suburbs. Mind the school zones.', len: 900, km: 0, g: [0x9a9a5c, 0xb09a6a], hill: 0.3, tod: 'dawn', veg: [['gum', 4, 13, 60, 0.9, 1.5], ['scrub', 6, 9, 40, 0.7, 1.2], ['norfolk', 1, 18, 50, 0.7, 1]], town: 1 },
-  { name: 'Lancelin', blurb: 'Big white dunes and a sea breeze.', len: 1250, km: 45, g: [0xd8c79c, 0xa9a374], hill: 0.7, tod: 'morning', sea: 120, veg: [['dune', 2, 55, 95, 0.6, 1.5, -1], ['scrub', 18, 9, 60, 0.6, 1.2], ['balga', 4, 11, 40, 0.8, 1.2], ['spinifex', 12, 8, 30, 0.8, 1.4]] },
-  { name: 'The Pinnacles', blurb: 'Cervantes. Crayfish, and rocks that watch you.', len: 1100, km: 150, g: [0xe3b765, 0xd6a654], hill: 0.4, tod: 'morning', veg: [['pinnacle', 26, 10, 110, 0.5, 1.6], ['spinifex', 6, 9, 40, 0.7, 1.2]] },
-  { name: 'Jurien Bay', blurb: 'Coast road. Emus have right of way.', len: 1200, km: 222, g: [0xbfae7c, 0x98996a], hill: 0.8, tod: 'noon', sea: 85, veg: [['scrub', 22, 9, 70, 0.7, 1.4], ['wattle', 7, 10, 50, 0.7, 1.3], ['balga', 5, 11, 50, 0.8, 1.3], ['dune', 1, 70, 150, 0.4, 0.9, -1]] },
-  { name: 'Greenough', blurb: 'The wind bends the trees. It bends caravans too.', len: 1200, km: 380, g: [0xd9bd72, 0xc7a95c], hill: 0.5, tod: 'noon', windy: 1, veg: [['leaning', 5, 13, 80, 0.8, 1.4], ['spinifex', 20, 8, 40, 0.8, 1.4], ['scrub', 4, 12, 60, 0.6, 1]], turbines: 1 },
-  { name: 'Geraldton', blurb: 'Gero. Last big shops before Kalbarri.', len: 750, km: 420, g: [0xbfa878, 0xa7a06a], hill: 0.3, tod: 'arvo', sea: 95, veg: [['norfolk', 3, 14, 40, 0.7, 1.1], ['scrub', 7, 10, 50, 0.7, 1.1]], town: 1, lighthouse: 1 },
-  { name: 'Northampton', blurb: 'Canola country. Cows optional, but likely.', len: 1200, km: 472, g: [0xd8c23a, 0xa5a043], hill: 1.25, tod: 'arvo', veg: [['canola', 60, 10, 70, 0.9, 1.4], ['gum', 3, 14, 90, 0.9, 1.5], ['salmon', 2, 16, 90, 0.8, 1.2]] },
-  { name: 'Hutt Lagoon', blurb: 'Yes, the lake is really pink.', len: 1100, km: 515, g: [0xd9c8a4, 0xb0a674], hill: 0.5, tod: 'golden', sea: 34, pink: 1, veg: [['scrub', 13, 9, 60, 0.6, 1.1], ['spinifex', 12, 8, 40, 0.8, 1.3], ['wattle', 4, 11, 60, 0.7, 1.2]] },
-  { name: 'Kalbarri', blurb: 'Red cliffs, low sun, and every roo in the shire.', len: 1500, km: 545, g: [0xb5552f, 0xa8683c], hill: 0.9, tod: 'dusk', sea: 60, veg: [['redrock', 7, 14, 70, 0.6, 1.7], ['spinifex', 14, 8, 50, 0.8, 1.4], ['scrub', 10, 10, 70, 0.7, 1.2], ['balga', 3, 11, 50, 0.8, 1.2]] },
+const NORTH = [
+  { id: 0, name: 'Perth', blurb: 'Northern suburbs. Mind the school zones.', len: 900, km: 0, g: [0x9a9a5c, 0xb09a6a], hill: 0.3, tod: 'dawn', veg: [['gum', 4, 13, 60, 0.9, 1.5], ['scrub', 6, 9, 40, 0.7, 1.2], ['norfolk', 1, 18, 50, 0.7, 1]], town: 1 },
+  { id: 1, name: 'Lancelin', blurb: 'Big white dunes and a sea breeze.', len: 1250, km: 45, g: [0xd8c79c, 0xa9a374], hill: 0.7, tod: 'morning', sea: 120, veg: [['dune', 2, 55, 95, 0.6, 1.5, -1], ['scrub', 18, 9, 60, 0.6, 1.2], ['balga', 4, 11, 40, 0.8, 1.2], ['spinifex', 12, 8, 30, 0.8, 1.4]] },
+  { id: 2, name: 'The Pinnacles', blurb: 'Cervantes. Crayfish, and rocks that watch you.', len: 1100, km: 150, g: [0xe3b765, 0xd6a654], hill: 0.4, tod: 'morning', veg: [['pinnacle', 26, 10, 110, 0.5, 1.6], ['spinifex', 6, 9, 40, 0.7, 1.2]] },
+  { id: 3, name: 'Jurien Bay', blurb: 'Coast road. Emus have right of way.', len: 1200, km: 222, g: [0xbfae7c, 0x98996a], hill: 0.8, tod: 'noon', sea: 85, veg: [['scrub', 22, 9, 70, 0.7, 1.4], ['wattle', 7, 10, 50, 0.7, 1.3], ['balga', 5, 11, 50, 0.8, 1.3], ['dune', 1, 70, 150, 0.4, 0.9, -1]] },
+  { id: 4, name: 'Greenough', blurb: 'The wind bends the trees. It bends caravans too.', len: 1200, km: 380, g: [0xd9bd72, 0xc7a95c], hill: 0.5, tod: 'noon', windy: 1, veg: [['leaning', 5, 13, 80, 0.8, 1.4], ['spinifex', 20, 8, 40, 0.8, 1.4], ['scrub', 4, 12, 60, 0.6, 1]], turbines: 1 },
+  { id: 5, name: 'Geraldton', blurb: 'Gero. Last big shops before Kalbarri.', len: 750, km: 420, g: [0xbfa878, 0xa7a06a], hill: 0.3, tod: 'arvo', sea: 95, veg: [['norfolk', 3, 14, 40, 0.7, 1.1], ['scrub', 7, 10, 50, 0.7, 1.1]], town: 1, lighthouse: 1 },
+  { id: 6, name: 'Northampton', blurb: 'Canola country. Cows optional, but likely.', len: 1200, km: 472, g: [0xd8c23a, 0xa5a043], hill: 1.25, tod: 'arvo', veg: [['canola', 60, 10, 70, 0.9, 1.4], ['gum', 3, 14, 90, 0.9, 1.5], ['salmon', 2, 16, 90, 0.8, 1.2]] },
+  { id: 7, name: 'Hutt Lagoon', blurb: 'Yes, the lake is really pink.', len: 1100, km: 515, g: [0xd9c8a4, 0xb0a674], hill: 0.5, tod: 'golden', sea: 34, pink: 1, veg: [['scrub', 13, 9, 60, 0.6, 1.1], ['spinifex', 12, 8, 40, 0.8, 1.3], ['wattle', 4, 11, 60, 0.7, 1.2]] },
+  { id: 8, name: 'Kalbarri', blurb: 'Red cliffs, low sun, and every roo in the shire.', len: 1500, km: 545, g: [0xb5552f, 0xa8683c], hill: 0.9, tod: 'dusk', sea: 60, veg: [['redrock', 7, 14, 70, 0.6, 1.7], ['spinifex', 14, 8, 50, 0.8, 1.4], ['scrub', 10, 10, 70, 0.7, 1.2], ['balga', 3, 11, 50, 0.8, 1.2]] },
 ];
-let acc = 0; for (const l of LEGS) { l.s0 = acc; acc += l.len; }
-export const TRIP = acc, KM_TOTAL = 585;
+// Kalbarri back down to Dongara: the same country the other way round, so the sea and everything on the coast swaps sides. km counts from Kalbarri.
+const leg = (id, len, km, tod, blurb, more = {}) => ({ ...NORTH[id], len, km, tod, blurb, veg: NORTH[id].veg.map(v => v[6] ? [...v.slice(0, 6), -v[6]] : v), ...more });
+const SOUTH = [
+  leg(8, 620, 0, 'dawn', 'Heading home, sort of. Mind the early roos.'), leg(7, 560, 40, 'morning', 'Still pink.'), leg(6, 700, 70, 'morning', 'Canola on both sides. Cows on the road.'),
+  leg(5, 640, 113, 'morning', 'Fuel up. Dongara\'s an hour off.'), leg(4, 720, 165, 'noon', 'Crosswind. Hang on to Bertie.'),
+  { ...NORTH[3], id: 3, name: 'Dongara', blurb: 'Nearly there. The blokes have beaten you to it.', len: 460, km: 205, tod: 'noon', sea: 90, veg: NORTH[3].veg.filter(v => v[0] !== 'dune').concat([['norfolk', 2, 16, 50, 0.7, 1.1]]) },
+];
+const ROUTES = { north: { legs: NORTH, km: 585, to: 'Kalbarri', side: -1, hard: 0 }, south: { legs: SOUTH, km: 220, to: 'Dongara', side: 1, hard: 0.35 } };
+for (const r of Object.values(ROUTES)) { let acc = 0; for (const l of r.legs) { l.s0 = acc; acc += l.len; } r.trip = acc; }
+/** The road being driven. ROUTE.side is which side the sea is on: -1 left, 1 right. useRoute() swaps all of these over. */
+export let ROUTE = ROUTES.north, LEGS = NORTH, TRIP = ROUTE.trip, KM_TOTAL = ROUTE.km;
 export const legAt = s => { let i = LEGS.length - 1; while (i > 0 && LEGS[i].s0 > s) i--; return i; };
 export const kmAt = s => { const i = legAt(s), l = LEGS[i], n = LEGS[i + 1]; return lerp(l.km, n ? n.km : KM_TOTAL, clamp((s - l.s0) / l.len, 0, 1)); };
 
 /** Road distance in the game for a real distance from Perth. */
 export const sAt = km => { let i = LEGS.length - 1; while (i > 0 && LEGS[i].km > km) i--; const l = LEGS[i], n = LEGS[i + 1]; return l.s0 + l.len * clamp((km - l.km) / ((n ? n.km : KM_TOTAL) - l.km), 0, 1); };
-export const SPOTS = LANDMARKS.map(l => ({ ...l, s: sAt(l.km) }));
-const PADS = SPOTS.filter(l => l.r || l.pad).map(l => ({ s: l.s, d: l.d, r: l.r || l.pad }));
+export let SPOTS = [], SERVOS = []; let PADS = [];
 const clear = (s, d, pad = 0) => !PADS.some(p => Math.hypot(s - p.s, d - p.d) < p.r + pad);
 
 /** Petrol stops, on the left. s: where the pumps are. The slip lane runs from s - SLIP to s + 46. */
-export const SERVOS = [[3, 'Shaz\'s Pies & Fuel', 2.05], [4, 'The Thirsty Emu', 2.19], [5, 'Dazza\'s Servo', 1.89], [6, 'Canola Corner Fuel', 2.12]].map(([i, name, price]) => ({ s: LEGS[i].s0 + 260, name, price, town: LEGS[i].name })), SLIP = 110, BAY = -7;
+const stops = { north: [[3, 'Shaz\'s Pies & Fuel', 2.05], [4, 'The Thirsty Emu', 2.19], [5, 'Dazza\'s Servo', 1.89], [6, 'Canola Corner Fuel', 2.12]], south: [[3, 'Sharon\'s Fuel & Bait', 1.93]] };
+export const SLIP = 110, BAY = -7;
 const lot = s => { for (const v of SERVOS) if (s > v.s - SLIP && s < v.s + 46) return smooth(v.s - SLIP, v.s - SLIP + 36, s) * (1 - smooth(v.s + 20, v.s + 46, s)); return 0; };
 /** True on the sealed part of a servo's slip lane. */
 export const sealed = (s, d) => d < 0 && d > -4 - 5.2 * lot(s) && lot(s) > 0;
 
 // brown tourist signs, a couple of hundred metres back and clear of the other signs
-{ const taken = [...LEGS.flatMap(l => { const c0 = o => Math.ceil((l.s0 + o) / 80) * 80; return [c0(0) + 70, c0(320) + 30, c0(480) + 20]; }), ...SERVOS.flatMap(v => [v.s - 330, v.s - 200, v.s - 34])]; for (const l of SPOTS) if (l.sign) { let at = l.s - 190; while (taken.some(t => Math.abs(t - at) < 24) || lot(at) > 0) at -= 6; taken.push(l.at = at); } }
+const signs = () => { const taken = [...LEGS.flatMap(l => { const c0 = o => Math.ceil((l.s0 + o) / 80) * 80; return [c0(0) + 70, c0(320) + 30, c0(480) + 20]; }), ...SERVOS.flatMap(v => [v.s - 330, v.s - 200, v.s - 34])]; for (const l of SPOTS) if (l.sign) { let at = l.s - 190; while (taken.some(t => Math.abs(t - at) < 24) || lot(at) > 0) at -= 6; taken.push(l.at = at); } };
 
-const STEP = 4, N = Math.ceil((TRIP + 900) / STEP) + 60, OFFSET = 200; // samples start 200 m before the line
+/** Switch between the drive up ('north') and the drive back down ('south'). Build a new Road afterwards. */
+export function useRoute(k) {
+  ROUTE = ROUTES[k]; LEGS = ROUTE.legs; TRIP = ROUTE.trip; KM_TOTAL = ROUTE.km; N = Math.ceil((TRIP + 900) / STEP) + 60;
+  SPOTS = (k === 'north' ? LANDMARKS : LANDMARKS.filter(l => l.back).map(l => ({ ...l, km: l.back, d: -l.d, yaw: -l.yaw }))).map(l => ({ ...l, s: sAt(l.km) })); PADS = SPOTS.filter(l => l.r || l.pad).map(l => ({ s: l.s, d: l.d, r: l.r || l.pad }));
+  SERVOS = stops[k].map(([i, name, price]) => ({ s: LEGS[i].s0 + 260, name, price, town: LEGS[i].name })); signs();
+}
+const STEP = 4, OFFSET = 200; let N = 0; useRoute('north'); // samples start 200 m before the line
 const mixLeg = (s, f) => { const i = legAt(s), l = LEGS[i], n = LEGS[i + 1]; if (!n) return f(l); const t = smooth(l.s0 + l.len - 90, l.s0 + l.len + 1, s) ; return t ? lerp(f(l), f(n), t) : f(l); };
 const noise = (() => { const r = rng(77), g = Array.from({ length: 4096 }, () => r()); const at = (x, y) => g[(((x * 73) ^ (y * 151)) >>> 0) % 4096]; return (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = smooth(0, 1, x - X), v = smooth(0, 1, y - Y); return lerp(lerp(at(X + 999, Y + 999), at(X + 1000, Y + 999), u), lerp(at(X + 999, Y + 1000), at(X + 1000, Y + 1000), u), v); }; })();
 
@@ -126,9 +141,9 @@ export class Road {
   ground(s, d) {
     const o = this.at(s, 0, this._o ||= {}), e = Math.abs(d), sc = clamp(s, 0, TRIP - 1); let y = o.y - 0.07; if (e < 5) return y; const flat = d < 0 ? lot(s) * (1 - smooth(34, 60, e)) : 0; if (flat > 0) y -= flat * 0.05;
     y -= 0.35 * smooth(5, 8, e) - 0.3 * smooth(8, 14, e);
-    const shore = d < 0 ? mixLeg(sc, l => l.sea ? 1 : 0) : 0, hill = mixLeg(sc, l => l.hill) * (1 - shore * 0.85), amp = smooth(10, 120, e) * (1 - shore * 0.7); y += amp * (hill * 13 * (noise(s / 70, d / 55) - 0.32) + 2.5 * noise(s / 24, d / 24)) + smooth(150, 420, e) * hill * 16 * noise(s / 160 + 7, d / 130);
+    const seaward = d * ROUTE.side > 0, shore = seaward ? mixLeg(sc, l => l.sea ? 1 : 0) : 0, hill = mixLeg(sc, l => l.hill) * (1 - shore * 0.85), amp = smooth(10, 120, e) * (1 - shore * 0.7); y += amp * (hill * 13 * (noise(s / 70, d / 55) - 0.32) + 2.5 * noise(s / 24, d / 24)) + smooth(150, 420, e) * hill * 16 * noise(s / 160 + 7, d / 130);
     y -= shore * 2.2 * smooth(12, 45, e); y = Math.max(y, -5.1); const i = legAt(sc), l = LEGS[i], n = LEGS[i + 1]; let w = 0;
-    const wet = q => q.sea && d < 0 ? smooth(q.sea * 0.72, q.sea * 1.25, e + noise(s / 40, 3) * 14) : 0; w = wet(l) * smooth(l.s0, l.s0 + 130, sc) ; if (n) w *= 1 - smooth(l.s0 + l.len - 130, l.s0 + l.len, sc);
+    const wet = q => q.sea && seaward ? smooth(q.sea * 0.72, q.sea * 1.25, e + noise(s / 40, 3) * 14) : 0; w = wet(l) * smooth(l.s0, l.s0 + 130, sc) ; if (n) w *= 1 - smooth(l.s0 + l.len - 130, l.s0 + l.len, sc);
     return lerp(lerp(y, -15, w), o.y - 0.12, flat);
   }
   update(S) {
@@ -165,16 +180,16 @@ export class Road {
     const put = (o, s, d, yaw = 0, dy = 0) => { this.at(s, d, O); o.position.set(O.x, this.land(s, d) + dy, O.z); o.rotation.y = -O.a + yaw; g.add(o); if (o.tick) g.userData.tick.push(o.tick); return o; };
     if (s0 >= 0 && s0 < TRIP) {
       for (const [mat, w] of [[postMat, 0.1], [reflMat, 0.104]]) { const im = new THREE.InstancedMesh(w === 0.1 ? postGeo : reflGeo, mat, 8); let c = 0; for (let i = 0; i < 4; i++) for (const sg of [-1, 1]) { const s = s0 + i * 20, d = sg * 5.3; if (sg < 0 && lot(s) > 0) continue; this.at(s, d, O); im.setMatrixAt(c++, m.compose(v.set(O.x, this.land(s, d), O.z), q.setFromEuler(e.set(0, -O.a, 0)), sv.set(1, 1, 1))); } im.computeBoundingSphere(); g.add(im); }
-      if (leg.town) for (let i = 0; i < 4; i++) { const sg = i % 2 ? 1 : -1; if (sg < 0 && (leg.sea || lot(s0 + 12 + i * 18) > 0) || !clear(s0 + 12 + i * 18, sg * 25, 9)) continue; put(P.makeHouse([0xe2d8c4, 0xb8795a, 0xd3c6a8, 0xc9cfc8][Math.floor(r() * 4)], [0x7a3b2e, 0x4d5a5c, 0x8f938f][Math.floor(r() * 3)]), s0 + 12 + i * 18, sg * (22 + r() * 5), sg > 0 ? -Math.PI / 2 : Math.PI / 2); }
+      if (leg.town) for (let i = 0; i < 4; i++) { const sg = i % 2 ? 1 : -1; if ((sg === ROUTE.side && leg.sea) || (sg < 0 && lot(s0 + 12 + i * 18) > 0) || !clear(s0 + 12 + i * 18, sg * 25, 9)) continue; put(P.makeHouse([0xe2d8c4, 0xb8795a, 0xd3c6a8, 0xc9cfc8][Math.floor(r() * 4)], [0x7a3b2e, 0x4d5a5c, 0x8f938f][Math.floor(r() * 3)]), s0 + 12 + i * 18, sg * (22 + r() * 5), sg > 0 ? -Math.PI / 2 : Math.PI / 2); }
       if (leg.turbines && k % 2 === 0) put(P.makeTurbine(), s0 + 40, (k % 4 ? 1 : -1) * (120 + r() * 60), 0.4);
       if (!leg.town && !leg.sea && k % 5 === 2) put(P.makeWindpump(), s0 + 50, 34 + r() * 14);
-      const into = s0 - leg.s0; if (leg.lighthouse && into > 200 && into <= 200 + this.CH) put(P.makeLighthouse(), s0 + 40, -46);
-      if (into >= 0 && into < this.CH && li) put(P.makeSign(leg.name.toUpperCase(), { w: 3.6, h: 1.0, bg: leg.pink ? '#c33a6b' : '#0c6b3d' }), s0 + 70, -7.4);
-      if (into >= 320 && into < 320 + this.CH) { const n1 = LEGS[li + 1]; const t = [n1 ? `${n1.name}  ${Math.round(n1.km - kmAt(s0 + 30))}` : 'Caravan Park  9', `Kalbarri  ${Math.max(9, Math.round(KM_TOTAL - kmAt(s0 + 30)))}`]; put(P.makeSign([...new Set(t)].join('\n'), { w: 3.6, h: 1.7 }), s0 + 30, -7.6); }
-      if (into >= 480 && into < 480 + this.CH) put(P.makeWarnSign(li === 6 ? 'COWS|NEXT|24 KM' : li === 3 ? 'emu' : 'roo'), s0 + 20, -6.6);
+      const into = s0 - leg.s0; if (leg.lighthouse && into > 200 && into <= 200 + this.CH) put(P.makeLighthouse(), s0 + 40, 46 * ROUTE.side);
+      if (into >= 0 && into < this.CH && li && k) put(P.makeSign(leg.name.toUpperCase(), { w: 3.6, h: 1.0, bg: leg.pink ? '#c33a6b' : '#0c6b3d' }), s0 + 70, -7.4);
+      if (into >= 320 && into < 320 + this.CH) { const n1 = LEGS[li + 1]; const t = [n1 ? `${n1.name}  ${Math.round(n1.km - kmAt(s0 + 30))}` : 'Caravan Park  9', `${ROUTE.to}  ${Math.max(9, Math.round(KM_TOTAL - kmAt(s0 + 30)))}`]; put(P.makeSign([...new Set(t)].join('\n'), { w: 3.6, h: 1.7 }), s0 + 30, -7.6); }
+      if (into >= 480 && into < 480 + this.CH) put(P.makeWarnSign(leg.id === 6 ? 'COWS|NEXT|24 KM' : leg.id === 3 ? 'emu' : 'roo'), s0 + 20, -6.6);
       for (const l of SPOTS) {
         if (l.sign && l.at >= s0 && l.at < s0 + this.CH) put(P.makeSign(l.sign, { w: 3.6, h: 1.35, bg: '#6b3f22' }), l.at, -7.5);
-        if (l.s >= s0 && l.s < s0 + this.CH) { const o = put(l.make(), l.s, l.d, l.yaw); if (l.sea) o.position.y = l.deck ? Math.max(-3.4, this.land(l.s, l.d + 44) + 0.35) : -5.6; }
+        if (l.s >= s0 && l.s < s0 + this.CH) { const o = put(l.make(), l.s, l.d, l.yaw); if (l.sea) o.position.y = l.deck ? Math.max(-3.4, this.land(l.s, l.d - 44 * ROUTE.side) + 0.35) : -5.6; }
       }
       for (const V of SERVOS) {
         for (const [back, txt] of [[330, 'FUEL  500 m'], [200, "FUEL  NEXT LEFT"]]) if (V.s - back >= s0 && V.s - back < s0 + this.CH) put(P.makeSign(txt, { w: 3.6, h: 0.95, bg: '#1b4f9c' }), V.s - back, -7.4);
