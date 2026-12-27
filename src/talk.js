@@ -22,7 +22,7 @@ const hits = (r, B) => B.some(b => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && 
  */
 export function placeBubbles(G, cam, list, keep = []) {
   const W = innerWidth, H = innerHeight, S = placeBubbles; if (!list.some(q => q.on)) return;
-  if (!S.ui || S.n-- <= 0 || S.root !== hud().firstChild) { S.n = 8; S.root = hud().firstChild; S.ui = [...document.querySelectorAll('.steer svg,.pedal,.power,.topbar>*,.act,.spd,.settle,.radio.show,.dot,.park,.mirror,.lookback,.dmap,.chip,.bars,#flash.show')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
+  if (!S.ui || S.n-- <= 0 || S.root !== hud().firstChild) { S.n = 8; S.root = hud().firstChild; S.ui = [...document.querySelectorAll('.steer svg,.pedal,.power,.topbar>*,.act,.spd,.settle,.radio.show,.dot,.park,.mirror,.lookback,.chip,.bars,#flash.show')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
   const B = [...rigBoxes(G, cam), ...S.ui]; for (const p of keep) { v.copy(p).project(cam); if (v.z < 1) { const x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; B.push([x - 26, y - 26, x + 26, y + 26]); } }
   // the bit you steer by: a wide band up the middle, from just under the top bar down
   const look = [W * 0.32, H * 0.2, W * 0.68, H]; B.push(look);

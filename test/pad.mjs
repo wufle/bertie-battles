@@ -52,7 +52,7 @@ export default async ({ page, shot, run }) => {
   });
   await part('jobs', async () => {
     if (only) await use(); await go('dongara'); await q(() => { G.cur.start(); }); const at = i => q(i => { const D = G.cur, { x, z, h } = D.jobs[i].at; Object.assign(D.r, { th: h, tt: h, x: x - Math.sin(h) * 1.5, z: z + Math.cos(h) * 1.5 }); D.v = 0; D.prog = D.jobs[i].s; D.jobs[i].near = true; }, i);
-    await at(0); await run(.4); ok('reception button: ' + await text('.btn.hold'), await vis('.btn.hold')); await shot('p_job0'); await hit('cross'); ok('cross lets them out', await q(() => G.cur.out && G.cur.jobs[0].done === 2)); await run(5);
+    await at(0); await run(.4); await run(.8); ok('stopping at reception lets them out', await q(() => G.cur.out && G.cur.jobs[0].done === 2)); await run(5);
     await q(() => { G.cur.prog = G.cur.jobs[1].s - 30; }); await run(.2); await at(1); await run(4); ok('yarn button: ' + await text('.btn.hold'), await vis('.btn.hold')); await down('cross'); await run(2); await shot('p_job1'); const half = await q(() => G.cur.jobs[1].n); await run(7); await up('cross'); await run(.2); ok('yarn told by holding cross', half > 0.1 && half < 0.5 && await q(() => G.cur.jobs[1].done) === 2);
   });
   await part('seat', async () => {
