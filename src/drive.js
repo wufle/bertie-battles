@@ -121,11 +121,17 @@ export class Drive {
     this.hurt(e.solid * clamp(k, 0.35, 1.15) * (bar ? 0.5 : 1), { roo: pick(['You hit a roo', 'Never saw it coming', 'Roo through the grille']), emu: 'You hit an emu', cow: 'You hit a cow' }[e.type], ''); vibrate(big ? [220, 60, 120] : 110); this.slow = big ? 0.5 : 0.16; this.inv = 0.9; this.psi += side * -0.03 * k; this.swv += (Math.random() - 0.5) * (big ? 3 : 1.1) * k;
     if (big && kmh > 62) this.lose({ vs: this.v * 0.72, vd: -side * 2.5, w: -side * (bar ? 0.7 : 1.5), side: -side }); else this.v *= big ? 0.4 : 0.84;
   }
+  /** You stopped in front of a road train. It didn't. */
+  rammed(e) {
+    const M = this.mess, B = this.G.bertie, rel = (e.vs - this.v) / W * 3.6, p = clamp(rel / 70, 0.1, 1), at = B.localToWorld(new THREE.Vector3(0, 0.9, 6.2)), push = this.v + (e.vs - this.v) * 0.85; this.why = 'rear'; this.inv = 1.4; this.score(-100, 'stopped in front of a road train');
+    dent(B, [0, 1, 6.2], [1.3, 1.2, 1.2 + p], [0, 0, -1], 0.15 + p * 0.8, 1.2); M.shards(this.S - 9, this.d, 0.9, 10 + p * 30 | 0, { col: [0xf0eee6, 0xec6a1c, 0xa9bd45], vs: push, up: 4 }); M.glass(this.S - 9, this.d, 1.4, 8 + p * 20 | 0, { vs: push }); M.puff(at, 14, { col: 0xb98d66, size: 0.8, grow: 2, life: 1.4, spread: 3, a: 0.4 });
+    A.S.impact(0.4 + p * 0.6); A.S.glass(10); vibrate([220, 50, 140]); this.slow = 0.2 + p * 0.3; this.hurt(12 + p * 70, 'The road train couldn\'t stop', ''); this.S += 1; e.vs = push * 0.7; e.s -= 1.5; const s = Math.random() > 0.5 ? 1 : -1; if (rel > 25) this.lose({ vs: push, vd: s * 2.2 * p, w: s * (0.4 + p), side: s, tw: -s * 1.6 * p }); else { this.v = push; this.swv += s * p * 2; }
+  }
   crackUp() { if (this.G.shark.crack.visible) return; this.G.shark.crack.visible = true; A.S.glass(18); const c = this.uCrack; c.width = innerWidth; c.height = innerHeight; cracks(c.getContext('2d'), c.width, c.height, c.width * 0.6, c.height * 0.42, 4); }
   /** Hitting another vehicle. Works out whether it's a scrape, a shunt or the end of the trip. */
   smash(e, part) {
     const G = this.G, M = this.mess, truck = e.kind === 'truck', rel = Math.abs(this.v - e.vs), relK = rel / W * 3.6, hw = part ? 1.04 : 0.95, mine = part ? this.trailD : this.d, side = Math.sign(e.d - mine) || 1, lap = (e.hw + hw - Math.abs(e.d - mine)) / (2 * Math.min(e.hw, hw)), long = e.hl + (part ? 2.45 : 2.65) - Math.abs(e.s - (part ? this.S - 2.83 - LT : this.S));
-    const flank = e.onc ? lap < 0.36 || !!part : long > 1.3 + rel * this.G.dt * 1.6, rig = part ? G.bertie : G.shark, z = part ? 3.4 : 0, C = [0x2a2d31, 0x3f5b80, truck ? 0xd4d8dc : 0xe6e6e2]; this.score(-100, e.onc ? 'crossed the line' : 'hit another car');
+    const flank = e.onc ? lap < 0.36 || !!part : long > 1.3 + rel * this.G.dt * 1.6, rig = part ? G.bertie : G.shark, z = part ? 3.4 : 0, C = [0x2a2d31, 0x3f5b80, truck ? 0xd4d8dc : 0xe6e6e2]; if (part && truck && !e.onc && e.s < this.S - 9 && e.vs > this.v) { this.rammed(e); return; } this.score(-100, e.onc ? 'crossed the line' : 'hit another car');
     if (flank) { // side to side: sparks, torn panels, and a shove
       const p = clamp(relK / 180, 0.2, 1), d = mine + side * hw, s = part ? this.S - 6 : this.S; for (let i = 0; i < 4; i++) M.sparks(rig.localToWorld(new THREE.Vector3(side * hw, 0.7 + i * 0.15, z - 1.5 + i)), 9, [0, 2, 0]); M.shards(s, d, 0.8, 14, { col: part ? [0xf0eee6, 0xec6a1c, 0xa9bd45] : C, vs: this.v * 0.7, vd: -side * 2 }); M.glass(s, d, 1.2, 12, { vs: this.v * 0.7 });
       for (const q of [-1.4, 0.1, 1.5]) dent(rig, [side * hw, 0.95, z + q], [0.5, 0.75, 1.3], [-side, 0, 0.25], (part ? 0.5 : 0.24) * (0.5 + p)); dent(e.obj, [(e.onc ? 1 : -1) * side * e.hw, 1, truck ? -16 : -1], [0.5, 0.8, 2.2], [(e.onc ? -1 : 1) * side, 0, 0], 0.25 * p);
@@ -194,7 +200,8 @@ export class Drive {
       if (e.type === 'cam' && !e.done && gap < 4) { e.done = true; const k = this.v / W * 3.6; if (k > 114) { this.stats.fines++; this.score(-100, 'speeding fine'); A.S.camera(); $('#flashbulb').className = 'go'; setTimeout(() => { $('#flashbulb').className = ''; }, 250); } }
       if (e.type === 'car') {
         if (e.hoon && !e.wr) { const hog = this.d > -0.35; if (gap < -6 && hog && gap > -26) { e.vs = Math.min(e.vs, this.v + (gap < -13 ? 1 : -4)); if ((e.beep = (e.beep || 0) - dt) < 0) { e.beep = 2.2; A.S.horn(); } } else e.vs += clamp(K(146) - e.vs, -20 * dt, 9 * dt); if (gap > 17) e.d += (-LANE - e.d) * Math.min(1, dt * 1.2); }
-        if (!e.onc && !e.hoon && !e.wr && !e.stop && !e.done) { const room = -gap - e.hl - 9.3; e.v0 ??= e.vs; if (gap < 0 && Math.abs(e.d - this.d) < 2.3 && room < 30) e.vs = Math.min(e.v0, Math.max(0, this.v + (room - 5) * 1.3)); else if (gap < 0) e.vs = Math.min(e.v0, e.vs + 6 * dt); } // whoever's behind keeps their distance
+        if (!e.onc && !e.hoon && !e.wr && !e.stop && !e.done) { const room = -gap - e.hl - 9.3; e.v0 ??= e.vs; if (gap < 0 && Math.abs(e.d - this.d) < 2.3 && room < (e.kind === 'truck' ? 95 : 30)) { const want = Math.max(0, this.v + (room - 5) * 1.3), heavy = e.kind === 'truck'; // cars keep their distance; a loaded road train does what it can, which isn't much
+            if (!heavy) e.vs = Math.min(e.v0, want); else if (e.vs > this.v + 0.5 && room < 6 + (e.vs * e.vs - this.v * this.v) / 9) { e.vs = Math.max(this.v, e.vs - 4.5 * dt); if (room < e.vs * 1.6 && this.t > (e.blast || 0)) { e.blast = this.t + 3; A.S.truck(); flash('He can\'t stop in time!', 'bad', 1200); } } else if (room > 9) e.vs = Math.min(e.v0, e.vs + 2.5 * dt); } else if (gap < 0) e.vs = Math.min(e.v0, e.vs + (e.kind === 'truck' ? 2.5 : 6) * dt); }
         if (e.call && gap < 75) { e.call = false; this.radio('slow'); this.quietUntil = this.t + 9; }
         if (e.onc && !e.passed && !e.wr && !this.wk && gap < -4) { e.passed = true; if (e.kind === 'truck') { const push = 1 + (1 - this.pack); this.swv -= 0.55 * push; this.psi -= 0.02 * push; this.shake = Math.max(this.shake, 0.35); A.S.whoosh(); } else A.S.whoosh(); }
         if (!e.onc && !e.passed && !e.wr && !this.wk && gap < -(e.hl + 9)) { e.passed = true; this.score(e.kind === 'truck' ? 120 : 60, e.kind === 'truck' ? 'passed a road train' : 'overtook'); A.S.good(); }
@@ -205,7 +212,7 @@ export class Drive {
       if (e.pick) { e.obj.rotation.y = e.t * 2.4; e.obj.position.y += Math.sin(e.t * 3) * 0.15; } if (e.obj.tick) e.obj.tick(e.type === 'roo' ? (e.wait ? e.t : e.t * 1.7) : e.type === 'emu' ? e.t * 2.2 : e.type === 'galah' ? (e.wait ? 0 : e.t * 5) : e.t, moving);
       if (!e.gone && !this.wk) { let part = -1; for (const [i, b] of [car, tr].entries()) if (Math.abs(e.s - b.s) < e.hl + b.hl && Math.abs(e.d - b.d) < (e.type === 'cow' ? 1.0 : e.hw) + b.hw && (e.y || 0) < 3 && !(e.pick && i)) { part = i; break; }
         if (part >= 0) this.hit(e, part); else if (this.v > K(40) && e.solid && !e.near && !e.done && gap < 2.6 && gap > -3 && !e.wait && Math.abs(e.d - this.d) < e.hw + 1.75 && !(e.type === 'car')) { e.near = true; this.stats.near++; this.score(40, 'near miss'); } }
-      if (e.s < S - (e.hoon && !e.wr ? 130 : 45) || e.gone || e.s > S + 640 || (e.y > 40)) { this.scene.remove(e.obj); e.dead = true; }
+      if (e.s < S - (e.hoon && !e.wr ? 130 : e.kind === 'truck' && !e.onc && !e.wr ? 105 : 45) || e.gone || e.s > S + 640 || (e.y > 40)) { this.scene.remove(e.obj); e.dead = true; }
     }
     this.ents = this.ents.filter(e => !e.dead);
   }
