@@ -55,7 +55,9 @@ Reverse into the bay while the blokes watch from their chairs and comment. Every
 
 ### 5. Down to Dongara
 
-From Kalbarri, head 220 km back down the coast with the ocean on your right, fuel up at Geraldton, and pull into the tourist park at Dongara. Follow the main road, do a lap of the loop, then back onto Site 30. It's 8 km/h in there and the park is awake: Ewald is rolling the cassette to the dump point, Vicki is handing out fresh pretzels, and there are grey nomads in dressing gowns, kids on bikes, a dog on a long lead, and a happy hour that keeps creeping onto the road. Stop for people and the park likes you more. Pull up near Vicki and a hot pretzel comes to your window. Speed, lean on the horn or tip a cassette and you'll be asked to leave. "Just Dongara" on the menu goes straight there.
+From Kalbarri, head 220 km back down the coast with the ocean on your right, fuel up at Geraldton, and pull into the tourist park at Dongara. You're shown Site 30 before you start, and a site map and a marker over the site keep it in view. Roll in past reception, follow the main road, do a lap of the loop, then back onto it. It's 8 km/h in there and the park is awake: Ewald is rolling the cassette to the dump point, Vicki is handing out fresh pretzels, and there are grey nomads in dressing gowns, kids on bikes, a dog on a long lead, and a happy hour that keeps creeping onto the road. Stop for people and the park likes you more. Pull up near Vicki and a hot pretzel comes to your window. Speed, lean on the horn or tip a cassette and you'll be asked to leave. "Just Dongara" on the menu goes straight there.
+
+![Rolling in past reception, with the site map in the corner](docs/dongara-arrive.jpg)
 
 ![Vicki offering pretzels and Ewald rolling the cassette, with happy hour behind them](docs/dongara.jpg)
 

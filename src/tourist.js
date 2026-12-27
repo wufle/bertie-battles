@@ -29,7 +29,15 @@ export const EXIT = fillet([[LOOP.x1, 33], [LOOP.x1, END], [-6, END]], 8);
 export const TOUR = new Track(fillet([[16, -111.5], [6, -109], [-20, -101], [-24, -84], [-15, -66], [0, -61], [0, END], [LOOP.x0, END], [LOOP.x0, LOOP.z0], [LOOP.x1, LOOP.z0], [LOOP.x1, END], [0, END], [0, -30]], 9));
 /** Where the kids ride: down one side, round the loop and home up the other. */
 export const LAP = new Track(fillet([[0, -56], [0, END], [LOOP.x0, END], [LOOP.x0, LOOP.z0], [LOOP.x1, LOOP.z0], [LOOP.x1, END], [0, END], [0, -56]], 6));
+/** The admin block: where it stands and which way it faces, on the right as you roll in. */
+export const ADMIN = { x: -31.8, z: -109.2, ry: 0.82, hx: 7.2, hz: 4.5 };
 export const DUMP = [-24.5, 43.5];
 /** Sites either side of the main road: z of the slab, and what's on it. The one marked us is Bertie's. */
 export const EAST = [[-50.5, 'van'], [-41, ''], [-31.5, 'camper'], [-22, ''], [-12.5, 'van'], [SITE.z, 'us'], [6.5, ''], [16, 'van'], [25.5, 'camper'], [35, 'van'], [44, 'van']];
 export const WEST = [[6, 'camper'], [15.5, 'van'], [25, ''], [34.5, 'van']];
+
+/** The site map reception hands you: gate at the top, the way to go dotted, your site marked. */
+export function siteMap() {
+  const d = p => 'M' + p.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L'), site = ([z, k], x, w) => `<rect x="${x}" y="${z - 1.9}" width="${w}" height="3.8" class="${k === 'us' ? 'us' : ''}"/>`, S = SITE.z;
+  return `<svg class="pmap" viewBox="-52 -122 84 182" role="img" aria-label="Site map. Site 30 is on the left of the main road, about half way down."><rect x="-52" y="-122" width="84" height="182" rx="5" class="bg"/><g class="rd"><path d="${d(GRAVEL)}" class="gr"/><path d="${d(MAIN)}"/><path d="${d(RING)}"/><path d="${d(EXIT)}"/></g><g class="st">${EAST.map(e => site(e, 5, 11)).join('')}${WEST.map(e => site(e, -15, 10)).join('')}</g><rect x="-7.2" y="-4.5" width="14.4" height="9" class="bd" transform="translate(${ADMIN.x} ${ADMIN.z}) rotate(${-ADMIN.ry * 57.3})"/><path d="${d(TOUR.p)}" class="go"/><g class="pin" transform="translate(16 ${S})"><circle r="9.5"/><text y="4.6">30</text></g><g class="you" transform="translate(4.5 -108.4)"><circle r="5"/></g></svg>`;
+}
