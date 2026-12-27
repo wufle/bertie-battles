@@ -10,7 +10,12 @@ const spun = obj => { const s = new Set(); for (const w of obj.wheels || []) (w.
 export function dent(obj, p, r, dir, depth, limit = 0.95) {
   const skip = spun(obj); obj.updateMatrixWorld(true); inv.copy(obj.matrixWorld).invert();
   obj.traverse(o => {
-    if (!o.isMesh || skip.has(o)) return; const g = o.geometry, P = g.attributes.position, A = P.array, N = g.attributes.normal; m4.multiplyMatrices(inv, o.matrixWorld); const e = m4.elements, flat = !g.index, moved = flat && new Uint8Array(P.count / 3 | 0); let any = false;
+    if (!o.isMesh || skip.has(o)) return; let g = o.geometry; m4.multiplyMatrices(inv, o.matrixWorld);
+    if (g.userData.welded) { // bent metal needs its corners apart
+      const e = m4.elements, A = g.attributes.position.array; let hit = false; for (let j = 0; j < A.length && !hit; j += 3) { const X = A[j], Y = A[j + 1], Z = A[j + 2], a = (e[0] * X + e[4] * Y + e[8] * Z + e[12] - p[0]) / r[0], b = (e[1] * X + e[5] * Y + e[9] * Z + e[13] - p[1]) / r[1], c = (e[2] * X + e[6] * Y + e[10] * Z + e[14] - p[2]) / r[2]; hit = a * a + b * b + c * c < 1; }
+      if (!hit) return; const was = g; g = o.geometry = g.toNonIndexed(); g.userData.from = was;
+    }
+    const P = g.attributes.position, A = P.array, N = g.attributes.normal, e = m4.elements, flat = !g.index, moved = flat && new Uint8Array(P.count / 3 | 0); let any = false;
     for (let i = 0; i < P.count; i++) {
       const j = i * 3, X = A[j], Y = A[j + 1], Z = A[j + 2], x = e[0] * X + e[4] * Y + e[8] * Z + e[12], y = e[1] * X + e[5] * Y + e[9] * Z + e[13], z = e[2] * X + e[6] * Y + e[10] * Z + e[14];
       const a = (x - p[0]) / r[0], b = (y - p[1]) / r[1], c = (z - p[2]) / r[2], d = a * a + b * b + c * c; if (d >= 1) continue;
@@ -23,7 +28,7 @@ export function dent(obj, p, r, dir, depth, limit = 0.95) {
   });
 }
 /** Panel beater: put every vertex back. */
-export function mend(obj) { if (obj.crack) obj.crack.visible = false; if (obj.gore) obj.gore.visible = false; if (!obj.bent) return; obj.bent = false; obj.traverse(o => { const w = o.isMesh && o.geometry.userData.was; if (w) { o.geometry.attributes.position.array.set(w[0]); o.geometry.attributes.normal.array.set(w[1]); o.geometry.attributes.position.needsUpdate = o.geometry.attributes.normal.needsUpdate = true; } }); }
+export function mend(obj) { if (obj.crack) obj.crack.visible = false; if (obj.gore) obj.gore.visible = false; if (!obj.bent) return; obj.bent = false; obj.traverse(o => { if (o.isMesh && o.geometry.userData.from) { const g = o.geometry; o.geometry = g.userData.from; g.dispose(); } const w = o.isMesh && o.geometry.userData.was; if (w) { o.geometry.attributes.position.array.set(w[0]); o.geometry.attributes.normal.array.set(w[1]); o.geometry.attributes.position.needsUpdate = o.geometry.attributes.normal.needsUpdate = true; } }); }
 
 /** One step of something tall being tipped over. o: { roll, rv }; past the balance point it goes, and lands on its side. Returns the landing speed on impact. */
 export function tip(o, dt, balance = 0.72) {
@@ -55,7 +60,7 @@ export class Mess {
     this.stains = Array.from({ length: ND }, (_, i) => { const s = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ map: splat(11 + i % 3), transparent: true, roughness: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); s.visible = false; scene.add(s); return s; }); this.di = 0;
     for (const o of [this.points, this.bits, this.skids]) { o.frustumCulled = false; scene.add(o); } this.skids.renderOrder = 1; this.clear();
   }
-  clear() { for (const q of this.p) q.t = 0; for (let i = 0; i < NB; i++) { this.b[i].on = 0; this.bits.setMatrixAt(i, HIDE); } for (let i = 0; i < NS; i++) this.skids.setMatrixAt(i, HIDE); for (const s of this.stains) s.visible = false; this.bits.instanceMatrix.needsUpdate = this.skids.instanceMatrix.needsUpdate = true; this.g.attributes.tint.array.fill(0); this.g.attributes.tint.needsUpdate = true; }
+  clear() { this.skids.count = 0; for (const q of this.p) q.t = 0; for (let i = 0; i < NB; i++) { this.b[i].on = 0; this.bits.setMatrixAt(i, HIDE); } for (let i = 0; i < NS; i++) this.skids.setMatrixAt(i, HIDE); for (const s of this.stains) s.visible = false; this.bits.instanceMatrix.needsUpdate = this.skids.instanceMatrix.needsUpdate = true; this.g.attributes.tint.array.fill(0); this.g.attributes.tint.needsUpdate = true; }
   /** Puff of n particles at world point at. o: col, size, grow, life, vel, spread, g (gravity), drag, a (opacity) */
   puff(at, n, { col = 0xbfc3c6, size = 0.6, grow = 1.2, life = 1.2, vel = [0, 1, 0], spread = 1, g = 0, drag = 1.2, a = 0.5, jit = 0.2 } = {}) { const c = new THREE.Color(col); for (let i = 0; i < n; i++) { const q = this.p[this.pi = (this.pi + 1) % NP]; Object.assign(q, { t: 1, life: life * (0.6 + Math.random() * 0.8), x: at.x + R(jit), y: at.y + R(jit), z: at.z + R(jit), vx: vel[0] + R(spread), vy: vel[1] + R(spread), vz: vel[2] + R(spread), s: size * (0.6 + Math.random() * 0.8), grow, g, drag, a, c, k: 0.85 + Math.random() * 0.3 }); } }
   sparks(at, n, vel = [0, 2, 0]) { this.puff(at, n, { col: 0xffb347, size: 0.11, grow: -0.05, life: 0.5, vel, spread: 6, g: 14, drag: 0.4, a: 1 }); }
@@ -63,16 +68,16 @@ export class Mess {
   shards(s, d, y, n, { col = [0x2a2d31], size = 0.2, vs = 0, vd = 0, up = 4, spread = 5 } = {}) { const C = new THREE.Color(); for (let i = 0; i < n; i++) { const k = this.bi = (this.bi + 1) % NB, q = this.b[k]; Object.assign(q, { on: 1, s: s + R(0.5), d: d + R(0.6), y: y + R(0.3), vs: vs * (0.6 + Math.random() * 0.6) + R(spread), vd: vd + R(spread * 0.7), vy: up * (0.3 + Math.random()), z: size * (0.4 + Math.random() * 1.2), r: [R(3), R(3), R(3)], w: [R(14), R(14), R(14)] }); this.bits.setColorAt(k, C.set(col[i % col.length])); } this.bits.instanceColor.needsUpdate = true; }
   glass(s, d, y, n, o = {}) { this.shards(s, d, y, n, { col: [0xd7ecf2, 0xa9ccd6, 0xf4fbff], size: 0.075, up: 5, ...o }); }
   lay(s, d) { const f = this.road.at(s, d, this.o); return Math.abs(d) > 4.8 ? Math.max(this.road.land(s, d), f.y - 1) : f.y; }
-  skid(s, d, yaw, w = 0.26, l = 0.5) { const y = this.lay(s, d), f = this.o, k = this.si = (this.si + 1) % NS; this.skids.setMatrixAt(k, m4.compose(v.set(f.x, y + 0.025, f.z), q4.setFromEuler(eu.set(f.pitch, -(f.a + yaw), 0, 'YXZ')), v2.set(w, 1, l))); this.skids.instanceMatrix.needsUpdate = true; }
+  skid(s, d, yaw, w = 0.26, l = 0.5) { const y = this.lay(s, d), f = this.o, k = this.si = (this.si + 1) % NS; this.skids.count = Math.max(this.skids.count, k + 1); this.skids.setMatrixAt(k, m4.compose(v.set(f.x, y + 0.025, f.z), q4.setFromEuler(eu.set(f.pitch, -(f.a + yaw), 0, 'YXZ')), v2.set(w, 1, l))); this.skids.instanceMatrix.needsUpdate = true; }
   stain(s, d, w, l, yaw = 0) { if (!prefs.gore) return; const y = this.lay(s, d), f = this.o, m = this.stains[this.di = (this.di + 1) % ND]; m.visible = true; m.at = s; m.position.set(f.x, y + 0.03 + this.di * 0.0012, f.z); m.rotation.set(f.pitch, -(f.a + yaw), 0, 'YXZ'); m.scale.set(w, 1, l); }
   update(dt, S, px) {
-    const P = this.g.attributes.position.array, T = this.g.attributes.tint.array, Z = this.g.attributes.size.array; this.points.material.uniforms.px.value = px;
-    for (let i = 0; i < NP; i++) { const q = this.p[i]; if (q.t <= 0) { T[i * 4 + 3] = 0; continue; } q.t -= dt / q.life; const k = Math.exp(-q.drag * dt); q.vx *= k; q.vz *= k; q.vy = q.vy * k - q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.s = Math.max(0.02, q.s + q.grow * dt); P[i * 3] = q.x; P[i * 3 + 1] = q.y; P[i * 3 + 2] = q.z; Z[i] = q.s; T[i * 4] = q.c.r * q.k; T[i * 4 + 1] = q.c.g * q.k; T[i * 4 + 2] = q.c.b * q.k; T[i * 4 + 3] = q.a * clamp(q.t * 1.6, 0, 1); }
-    for (const k of ['position', 'tint', 'size']) this.g.attributes[k].needsUpdate = true;
-    let dirty = false; for (let i = 0; i < NB; i++) { const q = this.b[i]; if (!q.on) continue; if (q.s < S - 45) { q.on = 0; this.bits.setMatrixAt(i, HIDE); dirty = true; continue; } if (q.on === 2) continue; dirty = true;
+    const P = this.g.attributes.position.array, T = this.g.attributes.tint.array, Z = this.g.attributes.size.array; this.points.material.uniforms.px.value = px; let live = false;
+    if (this.fog || this.p.some(q => q.t > 0)) for (let i = 0; i < NP; i++) { const q = this.p[i]; if (q.t <= 0) { T[i * 4 + 3] = 0; continue; } live = true; q.t -= dt / q.life; const k = Math.exp(-q.drag * dt); q.vx *= k; q.vz *= k; q.vy = q.vy * k - q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.s = Math.max(0.02, q.s + q.grow * dt); P[i * 3] = q.x; P[i * 3 + 1] = q.y; P[i * 3 + 2] = q.z; Z[i] = q.s; T[i * 4] = q.c.r * q.k; T[i * 4 + 1] = q.c.g * q.k; T[i * 4 + 2] = q.c.b * q.k; T[i * 4 + 3] = q.a * clamp(q.t * 1.6, 0, 1); }
+    if (live || this.fog) for (const k of ['position', 'tint', 'size']) this.g.attributes[k].needsUpdate = true; this.points.visible = this.fog = live; this.skids.visible = this.skids.count > 0;
+    let dirty = false, loose = false; for (let i = 0; i < NB; i++) { const q = this.b[i]; if (!q.on) continue; loose = true; if (q.s < S - 45) { q.on = 0; this.bits.setMatrixAt(i, HIDE); dirty = true; continue; } if (q.on === 2) continue; dirty = true;
       q.vy -= 12 * dt; q.y += q.vy * dt; q.s += q.vs * dt; q.d += q.vd * dt; for (let a = 0; a < 3; a++) q.r[a] += q.w[a] * dt; if (q.y < 0.02) { q.y = 0.02; if (q.vy < -1.6) { q.vy *= -0.34; q.vs *= 0.6; q.vd *= 0.6; } else { q.vy = 0; const f = Math.exp(-dt * 5); q.vs *= f; q.vd *= f; q.r[0] *= f; q.r[2] *= f; for (let a = 0; a < 3; a++) q.w[a] *= f; if (Math.abs(q.vs) + Math.abs(q.vd) < 0.15) q.on = 2; } }
       const y = this.lay(q.s, q.d); this.bits.setMatrixAt(i, m4.compose(v.set(this.o.x, y + q.y + 0.02, this.o.z), q4.setFromEuler(eu.set(...q.r, 'XYZ')), v2.setScalar(q.z))); }
-    if (dirty) this.bits.instanceMatrix.needsUpdate = true; for (const s of this.stains) if (s.visible && s.at < S - 45) s.visible = false;
+    this.bits.visible = loose; if (dirty) this.bits.instanceMatrix.needsUpdate = true; for (const s of this.stains) if (s.visible && s.at < S - 45) s.visible = false;
   }
 }
 

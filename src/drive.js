@@ -3,7 +3,7 @@ import { prefs } from './prefs.js';
 import { THREE, clamp, lerp, smooth, pick } from './lib.js';
 import * as P from './models/props.js';
 import { SHARK } from './models/shark.js';
-import { Sky, Road, LEGS, TRIP, legAt, kmAt, KM_TOTAL, SERVOS, SLIP, BAY, sealed, SPOTS, ROUTE, useRoute } from './world.js';
+import { Sky, Road, LEGS, TRIP, legAt, kmAt, KM_TOTAL, SERVOS, SLIP, BAY, sealed, SPOTS, ROUTE, useRoute, ready } from './world.js';
 import { Power, Gauges, Bowser } from './power.js';
 import * as A from './audio.js';
 import { Kids, placeBubbles } from './talk.js';
@@ -18,6 +18,8 @@ const UHF = {
   roo: ['Roos on the verge, slow \'er down.', 'Skippy and his mates up ahead.'], emu: ['Emus about. No road sense whatsoever.'], cow: ['Cow on the road. She won\'t be movin\'.'], willy: ['Willy-willy crossin\' ahead, hold the wheel.'], hoon: ['Hoon comin\' up behind ya. Check your mirrors.', 'Someone\'s in a hurry back there. Let \'em go.'], cam: ['Revenue raiser ahead. Mind your speed.'],
 };
 
+/** Follow something on the move. The answer doesn't depend on how the time is cut up, so late frames don't make the picture lurch. from: where it was last time. */
+const chase = (at, to, from, rate, dt) => { if (!from || from.distanceToSquared(to) > 16) from = to; const e = Math.exp(-rate * dt), h = 1 / (rate * Math.max(dt, 1e-4)); for (const a of ['x', 'y', 'z']) { const lag = (to[a] - from[a]) * h; at[a] = to[a] - lag + (at[a] - from[a] + lag) * e; } };
 export class Drive {
   /** way: 'north' for Kalbarri, 'south' for Dongara. */
   constructor(G, way = 'north') {
@@ -31,7 +33,7 @@ export class Drive {
     this.power = new Power(from ? this.saveP : null); if (!from) { this.bill = 0; this.rescues = 0; this.saveP = null; if (this.south) { this.power.fuel = 30; this.power.batt = 80; } } this.used = from ? this.used : new Set(); this.pump = null; this.rejoin = 0;
     this.pack = G.trip.pack ?? 0.6; this.crit = 98 + this.pack * 24 + (G.has('sway') ? 14 : 0); this.cp = from;
     this.scene.add(G.shark, G.bertie); G.bertie.setCamp(0); G.shark.rotation.set(0, 0, 0);
-    this.ui(); this.road.warm = false; this.road.update(this.S); this.place(0); this.camera(1); A.musicVol(0.32);
+    this.ui(); this.road.warm = false; this.road.update(this.S); this.place(0); this.camera(1); A.musicVol(0.32); this.stock(); if (from) while (this.todo.length) this.unpack(); // nobody's reading a card, so do it all behind the curtain
     if (!from && this.south) { card(`${stripes}<h2>Kalbarri to Dongara</h2><p>220 km back down the coast, with the ocean on your right this time. Kev, Dazza, Nugget and Col left at sparrow's, so they'll have the chairs out before you get there.</p><p>You've got half a tank, so pull into the <b>servo at Geraldton</b>. Watch the <b>crosswind</b> at Greenough.</p>`, [['Hit the road', () => { closeCard(); this.live = true; A.S.horn(); }, 1], ['Skip to the park', () => { closeCard(); G.go('dongara'); }]]); this.live = false; }
     else if (!from) { card(`${stripes}<h2>Perth to Kalbarri</h2><p>Keep left. The Shark cruises on its own. <b>GO</b> to overtake, <b>BRAKE</b> for wildlife. <b>HORN</b> shifts roos. <b>WAVE</b> at oncoming drivers, you're not an animal.</p><p>One tank won't make it. Steer left into a <b>servo</b> to fill up. Tap the gauges for <b>EV mode</b>: no petrol while the battery lasts, but overtaking needs battery too. Braking tops it up.</p>${G.rode ? '<p class="elite"><b>Driver\'s seat.</b> Bertie is ten metres long back there. Check the left mirror before you pull in, and the right one before you pull out.</p>' : ''}<p class="note">${this.pack > 0.75 ? 'Bertie is packed beautifully and will sit steady past ' : this.pack > 0.45 ? 'Bertie is packed all right. The wobbles start around ' : 'Bertie is packed like a dog\'s breakfast. The wobbles start around '}${Math.round(this.crit)} km/h.</p>`, [['Hit the road', () => { closeCard(); this.live = true; A.S.horn(); }, 1]]); this.live = false; } else this.live = true;
   }
@@ -59,9 +61,18 @@ export class Drive {
   // ---------------------------------------------------------------- hazards
   add(type, obj, s, d, o = {}) { const e = { type, obj, s, d, vs: 0, vd: 0, yaw: 0, hl: 0.6, hw: 0.5, t: Math.random() * 3, ...o }; this.scene.add(obj); this.ents.push(e); return e; }
   get(kind, make) { const p = this.pool[kind] ||= []; const f = p.find(m => !m.parent); if (f) return f; const m = make(); p.push(m); return m; }
+  /** Everything that takes a while to make, ready to be made while the first card is being read, so nothing has to be built on the move. */
+  stock() {
+    const T = [0xb3221c, 0x1d4f8f, 0x2c6b45], C = [['wagon', 0xf0f0ee], ['ute', 0x9c2f2a], ['sedan', 0x3b5a78], ['wagon', 0xc9b27c], ['ute', 0x55605a], ['sedan', 0xd9d4c6], ['ute', 0xf0f0ee], ['wagon', 0x3b5a78]], L = [];
+    const want = (key, make, n = 1) => { for (let i = (this.pool[key] || []).length; i < n; i++) L.push(() => { const m = make(); (this.pool[key] ||= []).push(m); return m; }); };
+    want('trucktrue', () => P.makeRoadTrain(pick(T))); want('truckfalse', () => P.makeRoadTrain(pick(T))); for (const [t, c] of C) want('car' + t + c, () => P.makeCar(t, c)); want('tourer', P.makeTourer); want('bob', P.makeBobtail); want('roo', () => P.makeRoo(), 3); want('emu', P.makeEmu, 3); want('cow', P.makeCow);
+    for (const k of new Set(LEGS.flatMap(l => l.veg.map(v => v[0])))) L.push(() => { P.bush[k](); }); for (const l of SPOTS) if (!l.base.built?.[ROUTE.to]) L.push(() => ready(l)); this.todo = L; this.shown = null;
+  }
+  /** Make the next one, and draw it once a long way off so the graphics chip has it too. */
+  unpack() { if (this.shown) { if (this.shown.parent === this.scene) this.scene.remove(this.shown); this.shown = null; } const f = this.todo.shift(); if (!f) return; const m = f(); if (!m || m.parent) return; const p = this.road.at(this.S + 440, 0, this.o); m.position.set(p.x, p.y, p.z); this.scene.add(m); this.shown = m; }
   vehicle(kind, s, onc, kmh) {
     const C = [0xf0f0ee, 0x9c2f2a, 0x3b5a78, 0xc9b27c, 0x55605a, 0xd9d4c6]; let obj;
-    if (kind === 'truck') obj = this.get('truck' + (Math.random() > 0.5), () => P.makeRoadTrain(pick([0xb3221c, 0x1d4f8f, 0x2c6b45]))); else if (kind === 'tourer') obj = this.get('tourer', P.makeTourer); else { const t = pick(['wagon', 'sedan', 'ute']), c = pick(C); obj = this.get(t + c, () => P.makeCar(t, c)); }
+    if (kind === 'truck') obj = this.get('truck' + (Math.random() > 0.5), () => P.makeRoadTrain(pick([0xb3221c, 0x1d4f8f, 0x2c6b45]))); else if (kind === 'tourer') obj = this.get('tourer', P.makeTourer); else { const t = pick(['wagon', 'sedan', 'ute']), c = pick(C), L = Object.keys(this.pool).filter(k => k.startsWith('car')).flatMap(k => this.pool[k]), free = L.filter(m => !m.parent); obj = L.length >= 8 && free.length ? pick(free) : this.get('car' + t + c, () => P.makeCar(t, c)); }
     mend(obj);
     return this.add('car', obj, s, onc ? LANE : -LANE, { kind, onc, vs: K(kmh) * (onc ? -1 : 1), yaw: onc ? Math.PI : 0, hl: obj.dims.l / 2, hw: obj.dims.w / 2, solid: kind === 'truck' ? 60 : 38 });
   }
@@ -249,32 +260,34 @@ export class Drive {
   }
   place(dt) {
     const G = this.G, f = this.road.at(this.S, this.d, this.o), yaw = f.a + this.psi, bump = Math.sin(this.S * 1.7) * 0.006 * Math.min(1, this.v / 20) + (Math.abs(this.d) > 3.9 && !sealed(this.S, this.d) ? Math.sin(this.S * 3.1) * 0.03 : 0);
-    const y = Math.abs(this.d) > 5 && !sealed(this.S, this.d) ? lerp(f.y, this.road.land(this.S, this.d), smooth(5, 6.5, Math.abs(this.d))) : f.y; this.lean = lerp(this.lean || 0, clamp((this.v * (this.psi - (this.pp || 0)) / Math.max(dt, 0.01)) * 0.008, -0.05, 0.05), 0.1); this.pp = this.psi;
+    const y = Math.abs(this.d) > 5 && !sealed(this.S, this.d) ? lerp(f.y, this.road.land(this.S, this.d), smooth(5, 6.5, Math.abs(this.d))) : f.y; this.lean = lerp(this.lean || 0, clamp((this.v * (this.psi - (this.pp || 0)) / Math.max(dt, 0.01)) * 0.008, -0.05, 0.05), 1 - Math.exp(-dt * 6.3)); this.pp = this.psi;
     G.shark.position.set(f.x, y + bump, f.z); const wk = this.wk, tm = wk ? Math.exp(-wk.t * 3.2) : 0, dip = tm * wk?.pitch * Math.cos(wk?.t * 11) || 0; this.hop = Math.max(0, this.hop - dt * 5); this.jolt *= 1 - Math.min(1, dt * 5); const hp = Math.sin(this.hop * Math.PI) * 0.16; G.shark.position.y += hp + Math.abs(dip) * 0.16; G.shark.rotation.set(f.pitch + (this.braking ? -0.012 : 0) - dip * 0.11 + hp * 0.25, -yaw, this.lean + this.jolt + (wk ? clamp(wk.w * -0.03, -0.09, 0.09) : 0), 'YXZ'); G.shark.roll(this.v * dt / W, input.steer * 0.3);
     G.shark.brakeMat.emissiveIntensity = this.braking ? 2.6 : 0.7;
     const hx = f.x - Math.sin(yaw) * -HITCH * 1, sinY = Math.sin(yaw), cosY = Math.cos(yaw), hit = 2.83, ty = this.ty + this.sw; const X = f.x - sinY * hit, Z = f.z + cosY * hit, t = this.road.at(this.S - hit - LT, 0, this.o2); this.trailD = this.d - hit * Math.sin(this.psi) - LT * Math.sin(ty - t.a);
     G.bertie.position.set(X, this.road.at(this.S - hit, this.d, this.o2).y + bump * 0.5, Z); G.bertie.rotation.set(this.road.at(this.S - hit - 2, 0, this.o2).pitch + hp * 0.3, -ty, clamp(-this.sw * 0.34, -0.2, 0.2) + Math.sin(this.S * 1.3) * 0.004, 'YXZ');
     if (wk && (wk.roll || wk.b)) { const b = wk.b, a = b ? this.road.at(b.s, b.d, this.o2).a + b.a : ty; if (b) G.bertie.position.set(this.o2.x, Math.abs(b.d) > 5 ? this.road.land(b.s, b.d) : this.o2.y, this.o2.z); const [r, u] = edge(wk.roll, 1.06); G.bertie.position.x += Math.cos(a) * r; G.bertie.position.z += Math.sin(a) * r; G.bertie.position.y += u; G.bertie.rotation.set(this.o2.pitch, -a, wk.roll, 'YXZ'); } G.bertie.roll(this.v * dt / W);
   }
-  camera(k) {
+  /** dt: seconds, or 1 to jump straight there. */
+  camera(dt) {
+    let k = 1;
     const f = this.o, S = this.S, b = this.road.at(S, 0, f), V = this.view; let p, l; const sh = this.shake * 0.25, r = () => (Math.random() - 0.5) * sh;
     if (this.inSeat) { this.G.cab.sit(this.cam, input.steer * 0.3, false, this.G.dt); this.cam.position.x += r() * 0.4; this.cam.position.y += r() * 0.4; this.cp3 = this.cl3 = null; return; } this.G.cab.stand(this.cam, 0, 0.3);
-    if (V === 1 && !this.G.rode) { const q = this.road.at(S + 0.6, this.d + 0.0, f), yaw = q.a + this.psi; p = new THREE.Vector3(q.x + Math.sin(yaw) * 0.1, q.y + 2.05, q.z - Math.cos(yaw) * 0.1); l = new THREE.Vector3(q.x + Math.sin(yaw) * 30, q.y + 1.2 + Math.sin(q.pitch) * 30, q.z - Math.cos(yaw) * 30); k = 1; }
+    if (V === 1 && !this.G.rode) { const q = this.road.at(S + 0.6, this.d + 0.0, f), yaw = q.a + this.psi; p = new THREE.Vector3(q.x + Math.sin(yaw) * 0.1, q.y + 2.05, q.z - Math.cos(yaw) * 0.1); l = new THREE.Vector3(q.x + Math.sin(yaw) * 30, q.y + 1.2 + Math.sin(q.pitch) * 30, q.z - Math.cos(yaw) * 30); dt = 1; }
     else if (this.wk) { const w = this.wk, on = w.from < 0, m = w.b ? lerp(S, w.b.s - 3, 0.45) : S - 2, md = w.b ? lerp(this.d, w.b.d, 0.5) : this.d; let q = this.road.at(on ? m + 8.5 : m + 3 + w.rt * 0.6, on ? -7.6 : md > 2 ? md - 9 : md + 9, f); p = new THREE.Vector3(q.x, Math.max(q.y, this.road.land(q.s ?? m, 6)) + (on ? 3.3 : 3.0) + Math.min(1.6, w.rt * 0.35), q.z); q = this.road.at(m, md, f); l = new THREE.Vector3(q.x, q.y + 0.9, q.z); if (this.cut) { this.cut = false; this.cp3 = this.cl3 = null; } }
-    else if (this.pump || (this.bay && this.bay.s - S < 26)) { let q = this.road.at(S + 9.5, 5.2, f); p = new THREE.Vector3(q.x, q.y + 3.1, q.z); q = this.road.at(S - 2.4, this.d + 0.5, f); l = new THREE.Vector3(q.x, q.y + (this.pump ? -2.3 : 1.0), q.z); k *= 0.6; } // round the side, so the canopy isn't in the way
+    else if (this.pump || (this.bay && this.bay.s - S < 26)) { let q = this.road.at(S + 9.5, 5.2, f); p = new THREE.Vector3(q.x, q.y + 3.1, q.z); q = this.road.at(S - 2.4, this.d + 0.5, f); l = new THREE.Vector3(q.x, q.y + (this.pump ? -2.3 : 1.0), q.z); k = 0.6; } // round the side, so the canopy isn't in the way
     else { const back = V === 0 ? 15.2 : 12, side = V === 0 ? 3.0 : 5.4, up = V === 0 ? 5.7 : 3.4; let q = this.road.at(S - back, this.d * 0.8 + side, f); p = new THREE.Vector3(q.x, q.y + up, q.z); q = this.road.at(S + (V === 0 ? 13 : 5), this.d * 0.8 + (V === 0 ? 0.4 : 0), f); l = new THREE.Vector3(q.x, q.y + 0.6, q.z); }
-    this.cp3 ||= p.clone(); this.cl3 ||= l.clone(); if (k === 1) { this.cp3.copy(p); this.cl3.copy(l); } else { this.cp3.lerp(p, k); this.cl3.lerp(l, k); if (this.cp3.distanceTo(p) > 25) this.cp3.copy(p); }
+    if (!this.cp3 || !this.cl3) { this.cp3 = p.clone(); this.cl3 = l.clone(); this.tp3 = this.tl3 = null; } if (dt >= 1) { this.cp3.copy(p); this.cl3.copy(l); } else { chase(this.cp3, p, this.tp3, 8 * k, dt); chase(this.cl3, l, this.tl3, 8 * k, dt); if (this.cp3.distanceTo(p) > 25) this.cp3.copy(p); } this.tp3 = p; this.tl3 = l;
     this.cam.position.copy(this.cp3); this.cam.position.x += r(); this.cam.position.y += r(); this.cam.lookAt(this.cl3); const fov = (V === 1 ? 62 : 54) + clamp(this.v / K(130), 0, 1) * 10; if (Math.abs(fov - this.cam.fov) > 0.05) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
   }
   puff(n) { for (let i = 0; i < n; i++) { const j = this.dustI = (this.dustI + 1) % this.dustV.length, q = this.dustV[j], g = Math.random() > 0.5 ? this.G.shark : this.G.bertie; q.t = 1; const e = Math.random() > 0.5 ? 1 : -1, w = new THREE.Vector3(e * 0.9, 0.3, g === this.G.shark ? 1.8 : 4).applyEuler(g.rotation).add(g.position); this.dustP.set([w.x, w.y, w.z], j * 3); q.v = [(Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 3]; } }
   update(dt) {
     const raw = dt; if (this.slow > 0) { this.slow -= raw; dt *= 0.2; }
     this.t += dt; if (this.live) this.stats.time += dt; const auto = this.G.auto; let c = this.ctl.tick(dt); if (auto) c = auto(this); c = this.live ? { ...c } : { steer: 0, go: false, brake: true }; c.steer = clamp(c.steer + this.kids.update(dt, this.live, this.amp > 0.12 || this.spinT > 0) * 0.6, -1, 1); this.waveCd = (this.waveCd || 0) - dt;
-    if (this.wk) this.wreck(dt); else this.physics(dt, c); this.servos(); if (this.live) this.sights(); if (this.pump) this.pump.update(dt); this.gauges.show(this.power); if (this.live && this.S > this.nextE && this.S < TRIP - 330) this.spawn(); this.place(dt); this.entities(dt); this.road.update(this.S); this.road.tick(this.t); this.shake *= 1 - Math.min(1, dt * 4);
-    for (let i = 0; i < this.dustV.length; i++) { const q = this.dustV[i]; if (q.t > 0) { q.t -= dt * 0.9; for (let a = 0; a < 3; a++) this.dustP[i * 3 + a] += q.v[a] * dt; if (q.t <= 0) this.dustP[i * 3 + 1] = -999; } } this.dust.geometry.attributes.position.needsUpdate = true;
+    if (this.wk) this.wreck(dt); else { const n = Math.ceil(dt / 0.0201); for (let i = 0; i < n && !this.wk; i++) this.physics(dt / n, c); } if (!this.live && !this.wk && this.t < 60 && this.S < 1 || this.shown) this.unpack(); this.servos(); if (this.live) this.sights(); if (this.pump) this.pump.update(dt); this.gauges.show(this.power); if (this.live && this.S > this.nextE && this.S < TRIP - 330) this.spawn(); this.place(dt); this.entities(dt); this.road.update(this.S); this.road.tick(this.t); this.shake *= 1 - Math.min(1, dt * 4);
+    for (let i = 0; i < this.dustV.length; i++) { const q = this.dustV[i]; if (q.t > 0) { q.t -= dt * 0.9; for (let a = 0; a < 3; a++) this.dustP[i * 3 + a] += q.v[a] * dt; if (q.t <= 0) this.dustP[i * 3 + 1] = -999; } } if (this.dust.visible = this.dustV.some(q => q.t > 0)) this.dust.geometry.attributes.position.needsUpdate = true;
     this.mess.update(dt, this.S, this.G.renderer.domElement.height / (2 * Math.tan(this.cam.fov * Math.PI / 360))); if (this.cond < 40 && !this.wk && Math.random() < dt * (this.cond < 20 ? 14 : 6)) this.mess.puff(this.nose(0.3, 1.15, -1.8), 1, { col: 0xd5dadc, size: 0.3, grow: 1.2, life: 1, vel: [0, 1.6, 0], spread: 0.3, a: 0.3 });
     hud().classList.toggle('incab', this.view === 1); this.uCrack.style.opacity = this.view === 1 && this.G.shark.crack.visible ? (this.wk ? 1 : 0.4) : 0;
-    this.camera(Math.min(1, raw * 7)); this.kids.shake(this.cam, this.view === 1 ? 0.07 : 0.16); placeBubbles(this.G, this.cam, [this.kids.bubble]); this.sky.follow(this.G.shark.position.clone().lerp(this.G.bertie.position, 0.6), this.cam);
+    this.camera(raw); this.kids.shake(this.cam, this.view === 1 ? 0.07 : 0.16); placeBubbles(this.G, this.cam, [this.kids.bubble]); this.sky.follow(this.G.shark.position.clone().lerp(this.G.bertie.position, 0.6), this.cam);
     const li = legAt(Math.min(this.S, TRIP - 1)), L = LEGS[li], N = LEGS[Math.min(li + 1, LEGS.length - 1)], part = clamp((this.S - L.s0) / L.len, 0, 1); if (Math.floor(this.t * 5) !== this.todT) { this.todT = Math.floor(this.t * 5); this.sky.set(L.tod, N.tod, smooth(0.35, 1, part)); }
     if (li !== this.leg && this.live) { this.leg = li; if (li) { this.cp = L.s0; this.savePts = this.pts; this.saveP = this.power.save(); A.S.good(); } flash(`<em>${L.name}</em><small>${L.blurb}</small>`, 'town', 3000); }
     A.drive(this.v / W, c.go ? 1 : 0.3, Math.abs(this.d) > 3.9 && !sealed(this.S, this.d), !this.power.electric);

@@ -131,6 +131,29 @@ export function tess(g, max = 0.3) {
 }
 export const mirrorX = g => xf(g.clone(), { s: [-1, 1, 1] });
 
+/** Share corners that are the same, so the graphics chip works each one out once instead of up to six times. Marked, so a dent can take it apart again. */
+export function weld(g) {
+  if (g.index) return g; const A = Object.values(g.attributes), n = g.attributes.position.count, size = 2 ** Math.ceil(Math.log2(n * 1.6 + 8)), slot = new Int32Array(size).fill(-1), idx = new Uint32Array(n), from = new Uint32Array(n); let c = 0;
+  const S = A.map(a => a.itemSize), W = S.reduce((a, b) => a + b, 0), Q = new Int32Array(n * W); { let o = 0; A.forEach((a, j) => { const k = S[j], p = a.array; for (let i = 0; i < n; i++) for (let q = 0; q < k; q++) Q[i * W + o + q] = Math.round(p[i * k + q] * 8192); o += k; }); }
+  for (let i = 0; i < n; i++) {
+    let h = 17; const b = i * W; for (let q = 0; q < W; q++) h = Math.imul(h ^ Q[b + q], 0x5bd1e995) + (h >>> 13); h = (h ^ (h >>> 15)) & (size - 1);
+    for (;;) { const s = slot[h]; if (s < 0) { slot[h] = c; from[c] = i; idx[i] = c++; break; } const e = from[s] * W; let q = 0; while (q < W && Q[e + q] === Q[b + q]) q++; if (q === W) { idx[i] = s; break; } h = (h + 1) & (size - 1); }
+  }
+  if (c > n * 0.8) return g; const out = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) { const a = g.attributes[k], z = a.itemSize, p = new Float32Array(c * z); for (let i = 0; i < c; i++) for (let q = 0; q < z; q++) p[i * z + q] = a.array[from[i] * z + q]; out.setAttribute(k, new THREE.BufferAttribute(p, z)); }
+  out.setIndex(new THREE.BufferAttribute(c < 65535 ? new Uint16Array(idx) : idx, 1)); out.userData.welded = true; return out;
+}
+const MAPS = ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap'];
+/** Join a group's plain one-colour meshes into as few as possible, with the colours in the corners. keep: materials that get changed later. */
+export function tidy(grp, keep = []) {
+  const sets = new Map();
+  for (const m of [...grp.children]) {
+    const q = m.material; if (!m.isMesh || m.children.length || keep.includes(q) || q.type !== 'MeshStandardMaterial' || q.transparent || q.vertexColors || q.side !== THREE.FrontSide || q.polygonOffset || q.emissive.getHex() || MAPS.some(k => q[k])) continue;
+    const soft = q.metalness < 0.25, k = [m.castShadow, m.receiveShadow, soft ? 's' + Math.round(q.roughness * 5) : q.roughness.toFixed(2) + q.metalness.toFixed(2), q.envMapIntensity].join(); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(m);
+  }
+  for (const L of sets.values()) { if (L.length < 2) continue; const q = L[0].material, mean = f => L.reduce((a, m) => a + f(m.material), 0) / L.length, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: mean(x => x.roughness), metalness: mean(x => x.metalness), envMapIntensity: q.envMapIntensity });
+    const g = mergeGeometries(L.map(m => { m.updateMatrix(); const c = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); return paint(c.applyMatrix4(m.matrix), m.material.color); }), false), o = new THREE.Mesh(weld(g), mat); o.castShadow = L[0].castShadow; o.receiveShadow = L[0].receiveShadow; for (const m of L) grp.remove(m); grp.add(o); }
+  return grp;
+}
 /** Collects geometry per material and bakes it down to one mesh per material. */
 export class Builder {
   constructor() { this.parts = new Map(); }
@@ -149,7 +172,7 @@ export class Builder {
   build({ cast = true, receive = false } = {}) {
     const grp = new THREE.Group();
     for (const [mat, list] of this.parts) {
-      const m = new THREE.Mesh(mergeGeometries(list, false), mat);
+      const m = new THREE.Mesh(weld(mergeGeometries(list, false)), mat);
       m.castShadow = cast && !mat.transparent; m.receiveShadow = receive; grp.add(m);
     }
     return grp;
@@ -158,7 +181,7 @@ export class Builder {
   bake() {
     const all = [];
     for (const [mat, list] of this.parts) for (const g of list) { if (!mat.vertexColors) paint(g, mat.color); all.push(g); }
-    return mergeGeometries(all, false);
+    return weld(mergeGeometries(all, false));
   }
 }
 export function paint(g, color) {

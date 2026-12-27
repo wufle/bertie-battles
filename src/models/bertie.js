@@ -1,6 +1,6 @@
 // Bertie 1.5: retro pop-top, measured off Russell's photo.
 // Local space: metres, origin at the tow coupling, forward -Z, right (driver's side) +X.
-import { THREE, Builder, grid, rbox, box, cyl, sph, tube, extrude, roundPoly, rectPts, lerp, clamp, std, tex, canvas, rr, M, shape, xf, outward, tess } from '../lib.js';
+import { THREE, tidy, Builder, grid, rbox, box, cyl, sph, tube, extrude, roundPoly, rectPts, lerp, clamp, std, tex, canvas, rr, M, shape, xf, outward, tess } from '../lib.js';
 import { wheelGeo } from './shark.js';
 
 const L = 4.9, H = 1.72, Y0 = 0.50, W = 2.12, NOSE = 1.28;      // body length, height, floor height, width, coupling-to-body
@@ -180,7 +180,7 @@ export function makeBertie() {
   for (const e of [1, -1]) { b.add(outward(grid(16, 2, (i, j) => { const a = Math.PI * i / 15; return [e * (j ? X : X - 0.36), yOf(1) + 0.01 + Math.sin(a) * 0.21, zOf(AXLE) + Math.cos(a) * 0.43]; }), 0, [0, -1, 0]), M.dark);
     b.add(tube(Array.from({ length: 15 }, (_, i) => { const a = Math.PI * i / 14; return [e * (X + 0.008), yOf(1) + 0.01 + Math.sin(a) * 0.215, zOf(AXLE) + Math.cos(a) * 0.435]; }), 0.018, 30, 6), trim);
     b.add(rbox(0.02, 0.22, 0.26, 0.006), M.rubber, { p: [e * (X - 0.16), 0.36, zOf(AXLE) + 0.52] }); }
-  const van = b.build({ receive: true }); for (const m of van.children) m.castShadow = !!m.material.map || [M.white, M.galv, M.cream].includes(m.material);
+  const van = b.build({ receive: true }); for (const m of van.children) m.castShadow = !!m.material.map || [M.white, M.galv, M.cream].includes(m.material); tidy(van);
 
   // ---- pop-top: canvas skirt scales, lid lifts
   const top = new THREE.Group(); van.add(top); const lidZ = zOf(0.485), LW = W * 0.93, LL = L * 0.875, POP = 0.50, yT = Y0 + H;
@@ -189,13 +189,13 @@ export function makeBertie() {
     c.beginPath(); c.moveTo(w * 0.36, h * 0.94); c.lineTo(w * 0.36, h * 0.4); c.quadraticCurveTo(w * 0.37, h * 0.12, w * 0.43, h * 0.1); c.lineTo(w * 0.60, h * 0.1); c.quadraticCurveTo(w * 0.66, h * 0.12, w * 0.67, h * 0.4); c.lineTo(w * 0.67, h * 0.94); c.closePath(); c.fillStyle = '#8d8877'; c.fill(); c.strokeStyle = '#bcb193'; c.lineWidth = 6; c.stroke(); }) });
   const sk = new Builder(), sw = LW - 0.10, sl = LL - 0.16;
   for (const e of [1, -1]) sk.add(new THREE.PlaneGeometry(sl, 1), canvasMat, { r: [0, e * Math.PI / 2, 0], p: [e * sw / 2, 0.5, 0] }).add(new THREE.PlaneGeometry(sw, 1), canvasMat, { r: [0, e > 0 ? 0 : Math.PI, 0], p: [0, 0.5, e * sl / 2] });
-  const skirt = sk.build(); skirt.position.set(0, yT, lidZ); top.add(skirt);
+  const skirt = tidy(sk.build()); skirt.position.set(0, yT, lidZ); top.add(skirt);
   const lb = new Builder();
   lb.add(rbox(LW, 0.085, LL, 0.03, 3), M.white, { p: [0, 0.055, 0] }).add(rbox(LW + 0.05, 0.03, LL + 0.05, 0.012), M.galv, { p: [0, 0.02, 0] });
   for (let i = -5; i <= 5; i++) lb.add(rbox(0.03, 0.014, LL * 0.93, 0.006, 1), std(0xe2dfd6, 0.6), { p: [i * 0.165, 0.10, 0] });
   lb.add(rbox(0.42, 0.07, 0.42, 0.03), M.cream, { p: [0, 0.125, -0.7] }).add(rbox(0.3, 0.05, 0.3, 0.02), M.cream, { p: [0.4, 0.115, 1.2] });
   lb.both(rbox(0.05, 0.05, 0.05, 0.01), M.amber, { p: [LW / 2 - 0.02, 0.06, LL / 2] });
-  const lid = lb.build(); lid.position.set(0, yT, lidZ); top.add(lid); van.lid = lid;
+  const lid = tidy(lb.build()); lid.position.set(0, yT, lidZ); top.add(lid); van.lid = lid;
   // scissor struts on both sides
   const struts = []; for (const e of [1, -1]) for (const d of [1, -1]) { const m = new THREE.Mesh(rbox(0.012, 1, 0.03, 0.004, 1), M.galv); top.add(m); struts.push([m, e, d]); }
   van.setPop = t => { const h = t * POP; lid.position.y = yT + h; skirt.scale.y = Math.max(h + 0.02, 0.001); skirt.visible = t > 0.02;
@@ -204,22 +204,22 @@ export function makeBertie() {
   // ---- corner legs
   const legs = [[1, 0.14], [1, 0.85], [-1, 0.14], [-1, 0.85]].map(([e, u]) => { const g = new THREE.Group(); g.position.set(e * 0.84, 0.47, zOf(u)); const q = new Builder();
     q.add(box(0.055, 0.42, 0.055), M.galv, { p: [0, -0.21, 0] }).add(rbox(0.17, 0.02, 0.13, 0.008), M.black, { p: [0, -0.445, 0] }).add(cyl(0.012, 0.012, 0.05, 6), M.galv, { p: [0, -0.43, 0] }).add(box(0.09, 0.1, 0.09), M.galv, { p: [0, -0.03, 0] }).add(new THREE.TorusGeometry(0.036, 0.011, 6, 12), M.red, { p: [0.055 * e, -0.06, 0], r: [0, 1.57, 0] });
-    g.add(q.build()); van.add(g); return [g, u > 0.5 ? 1 : -1]; });
+    g.add(tidy(q.build())); van.add(g); return [g, u > 0.5 ? 1 : -1]; });
   van.setLegs = t => { for (const [g, d] of legs) g.rotation.x = -d * (1 - t) * 1.5; };
   // ---- jockey wheel
   const jk = new THREE.Group(), q = new Builder(); jk.position.set(-0.17, 0.47, 0.62);
   q.add(cyl(0.026, 0.026, 0.62, 10), M.galv, { p: [0, 0.08, 0] }).add(cyl(0.02, 0.02, 0.2, 8), M.galv, { p: [0, -0.27, 0] }).add(tube([[0, 0.40, 0], [0, 0.42, 0], [0.09, 0.42, 0], [0.09, 0.48, 0]], 0.009, 14, 5), M.galv)
     .add(cyl(0.1, 0.1, 0.06, 18), M.rubber, { r: [0, 0, 1.571], p: [0, -0.37, 0.04] }).add(cyl(0.06, 0.06, 0.066, 12), M.alloy, { r: [0, 0, 1.571], p: [0, -0.37, 0.04] }).both(box(0.008, 0.14, 0.04), M.galv, { p: [0.04, -0.33, 0.02] });
-  jk.add(q.build()); van.add(jk);
+  jk.add(tidy(q.build())); van.add(jk);
   van.setJockey = t => { jk.position.y = 0.47 + (1 - t) * 0.16; jk.rotation.z = (1 - t) * 1.45; };
   // ---- fold-out step
   const step = new THREE.Group(); step.position.set(-X + 0.12, 0.42, zOf(0.769)); const sb = new Builder();
   sb.add(rbox(0.3, 0.025, 0.5, 0.01), M.galv, { p: [-0.25, -0.12, 0] }).add(rbox(0.26, 0.006, 0.44, 0.002), M.black, { p: [-0.25, -0.105, 0] }).add(box(0.2, 0.02, 0.03), M.galv, { p: [-0.05, -0.06, 0.2], r: [0, 0, 0.6] }).add(box(0.2, 0.02, 0.03), M.galv, { p: [-0.05, -0.06, -0.2], r: [0, 0, 0.6] });
-  step.add(sb.build()); van.add(step); van.setStep = t => { step.position.x = -X + lerp(0.42, 0.12, t); };
+  step.add(tidy(sb.build())); van.add(step); van.setStep = t => { step.position.x = -X + lerp(0.42, 0.12, t); };
 
   // ---- wheels
   const wb = new Builder(), cream = std(0xc4c4c0, 0.4, 0.5); wheelGeo(wb, { r: R, w: 0.21, rim: 0.205, style: 'steel', road: true, matRim: cream, matFace: cream }, [0, 0, 0]);
-  van.rims = [cream]; const proto = wb.build(); van.wheels = [];
+  van.rims = [cream]; const proto = tidy(wb.build(), van.rims); van.wheels = [];
   for (const e of [1, -1]) { const p = new THREE.Group(), w = proto.clone(); p.position.set(e * (X - 0.15), R, zOf(AXLE)); if (e < 0) p.scale.x = -1; p.add(w); van.add(p); van.wheels.push(w); }
   van.roll = d => { for (const w of van.wheels) w.rotation.x -= d / R; };
   van.setCamp = t => { van.setPop(t); van.setLegs(t); van.setJockey(t); van.setStep(t); };

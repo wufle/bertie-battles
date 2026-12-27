@@ -39,7 +39,7 @@ export class Sky {
           c=mix(c, mix(vec3(1.),sunCol,.35)*1.02, k*.8); gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
         }` }));
-    this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
+    this.dome.frustumCulled = false; this.dome.renderOrder = 10; /* last, so only the sky you can see gets drawn */ scene.add(this.dome);
     this.off = new THREE.Vector3(); this.set('morning');
   }
   set(a, b = a, t = 0) {
@@ -96,7 +96,7 @@ const signs = () => { const taken = [...LEGS.flatMap(l => { const c0 = o => Math
 /** Switch between the drive up ('north') and the drive back down ('south'). Build a new Road afterwards. */
 export function useRoute(k) {
   ROUTE = ROUTES[k]; LEGS = ROUTE.legs; TRIP = ROUTE.trip; KM_TOTAL = ROUTE.km; N = Math.ceil((TRIP + 900) / STEP) + 60;
-  SPOTS = (k === 'north' ? LANDMARKS : LANDMARKS.filter(l => l.back).map(l => ({ ...l, km: l.back, d: -l.d, yaw: -l.yaw }))).map(l => ({ ...l, s: sAt(l.km) })); PADS = SPOTS.filter(l => l.r || l.pad).map(l => ({ s: l.s, d: l.d, r: l.r || l.pad }));
+  SPOTS = (k === 'north' ? LANDMARKS.map(l => ({ ...l, base: l })) : LANDMARKS.filter(l => l.back).map(l => ({ ...l, base: l, km: l.back, d: -l.d, yaw: -l.yaw }))).map(l => ({ ...l, s: sAt(l.km) })); PADS = SPOTS.filter(l => l.r || l.pad).map(l => ({ s: l.s, d: l.d, r: l.r || l.pad }));
   SERVOS = stops[k].map(([i, name, price]) => ({ s: LEGS[i].s0 + 260, name, price, town: LEGS[i].name })); signs();
 }
 const STEP = 4, OFFSET = 200; let N = 0; useRoute('north'); // samples start 200 m before the line
@@ -104,6 +104,13 @@ const mixLeg = (s, f) => { const i = legAt(s), l = LEGS[i], n = LEGS[i + 1]; if 
 const noise = (() => { const r = rng(77), g = Array.from({ length: 4096 }, () => r()); const at = (x, y) => g[(((x * 73) ^ (y * 151)) >>> 0) % 4096]; return (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = smooth(0, 1, x - X), v = smooth(0, 1, y - Y); return lerp(lerp(at(X + 999, Y + 999), at(X + 1000, Y + 999), u), lerp(at(X + 999, Y + 1000), at(X + 1000, Y + 1000), u), v); }; })();
 
 const postGeo = new THREE.BoxGeometry(0.1, 1, 0.04).translate(0, 0.5, 0), reflGeo = new THREE.BoxGeometry(0.104, 0.12, 0.05).translate(0, 0.85, 0), postMat = std(0xf0efe9, 0.6), reflMat = std(0xe04a22, 0.3, 0, { emissive: 0xc02a10, emissiveIntensity: 0.5 });
+/** A landmark, built once for each direction and kept. */
+export const ready = l => (l.base.built ||= {})[ROUTE.to] ||= l.make();
+/** The same look as a rough standard material for a fraction of the work: sky and ground light as two colours instead of a reflection. */
+const plain = (m, amb) => {
+  let map = m.map; if (map) { map = map.clone(); map.anisotropy = 2; map.needsUpdate = true; } const q = new THREE.MeshLambertMaterial({ vertexColors: m.vertexColors, map }); if (m.vertexColors) q.color.setRGB(0.86, 0.82, 0.86);
+  q.onBeforeCompile = s => { s.uniforms.amb = amb; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float amb;').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance += PI * amb * mix(vec3(.225,.162,.117), vec3(.41,.57,.92), .5 + .5 * inverseTransformDirection(normal, viewMatrix).y);'); }; return q;
+};
 export class Road {
   constructor(scene) {
     this.scene = scene; this.X = new Float32Array(N); this.Zc = new Float32Array(N); this.H = new Float32Array(N); this.A = new Float32Array(N);
@@ -125,14 +132,16 @@ export class Road {
     }, { repeat: [1, 1] }) });
     this.landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: tex(256, 256, (c, w, h) => { const r = rng(3); c.fillStyle = '#e9e9e9'; c.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = r() > 0.5 ? 255 : 120; c.fillStyle = `rgba(${v},${v},${v},${r() * 0.3})`; const q = 1 + r() * 3; c.fillRect(r() * w, r() * h, q, q); } }, { repeat: [1, 1] }) });
     this.vegMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
-    this.sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1f8fb0, roughness: 0.18, metalness: 0.1, envMapIntensity: 0.9 })); this.sea.rotation.x = -Math.PI / 2; this.sea.position.y = -5.6; scene.add(this.sea);
+    this.sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1f8fb0, roughness: 0.18, metalness: 0.1, envMapIntensity: 0.9 })); this.sea.rotation.x = -Math.PI / 2; this.sea.position.y = -5.6; this.sea.renderOrder = 6; scene.add(this.sea);
+    this.dull = false; this.fine = [this.landMat, this.roadMat, this.vegMat]; this.flat = null;
     this.seaBlue = new THREE.Color(0x1b8db5); this.seaPink = new THREE.Color(0xf47fa2);
   }
   /** World position at distance s, offset d to the right of the centreline. */
   at(s, d = 0, out = {}) {
     const f = clamp((s + OFFSET) / STEP, 0, N - 2), i = Math.floor(f), t = f - i, a = lerp(this.A[i], this.A[i + 1], t);
     out.a = a; out.x = lerp(this.X[i], this.X[i + 1], t) + Math.cos(a) * d; out.z = lerp(this.Zc[i], this.Zc[i + 1], t) + Math.sin(a) * d; out.y = lerp(this.H[i], this.H[i + 1], t);
-    out.pitch = Math.atan2(this.H[i + 1] - this.H[i], STEP); out.k = (this.A[i + 1] - this.A[i]) / STEP; return out;
+    const H = this.H, p = H[i + 1] - H[Math.max(0, i - 1)], q = H[Math.min(N - 1, i + 2)] - H[i]; out.pitch = Math.atan(lerp(p, q, t) / (2 * STEP)); // eased, or the rig nods every 4 m
+    out.k = (this.A[i + 1] - this.A[i]) / STEP; return out;
   }
   /** Ground height beside the road, levelled off under the landmarks. */
   land(s, d) {
@@ -146,10 +155,19 @@ export class Road {
     const wet = q => q.sea && seaward ? smooth(q.sea * 0.72, q.sea * 1.25, e + noise(s / 40, 3) * 14) : 0; w = wet(l) * smooth(l.s0, l.s0 + 130, sc) ; if (n) w *= 1 - smooth(l.s0 + l.len - 130, l.s0 + l.len, sc);
     return lerp(lerp(y, -15, w), o.y - 0.12, flat);
   }
+  /** on: ground, road and bushes with plain light, for slower devices. thin: fewer bushes a long way off. */
+  simple(on, thin) {
+    this.thin = thin; if (on === this.dull) return; this.dull = on; this.flat ||= this.fine.map(m => plain(m, this.amb ||= { value: 0 })); [this.landMat, this.roadMat, this.vegMat] = on ? this.flat : this.fine;
+    const swap = c => c.traverse(o => { if (!o.isMesh) return; const i = (on ? this.fine : this.flat).indexOf(o.material); if (i >= 0) o.material = (on ? this.flat : this.fine)[i]; }); for (const c of this.chunks.values()) swap(c); if (this.job) swap(this.job.g);
+  }
   update(S) {
-    const c0 = Math.floor((S - 60) / this.CH), c1 = Math.floor((S + 470) / this.CH); let built = 0;
-    for (const [k, c] of this.chunks) if (k < c0 || k > c1) { this.scene.remove(c); c.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh) o.geometry.dispose(); }); this.chunks.delete(k); }
-    for (let k = c0; k <= c1; k++) if (!this.chunks.has(k)) { this.chunks.set(k, this.build(k)); if (++built >= 1 && this.warm) break; }
+    const c0 = Math.floor((S - 60) / this.CH), c1 = Math.floor((S + 470) / this.CH), c2 = Math.floor((S + 570) / this.CH); if (this.amb) this.amb.value = this.scene.environmentIntensity;
+    if (this.job && (this.job.k < c0 || this.job.k > c2)) { this.chunks.set(this.job.k, this.job.g); this.job = null; }
+    for (const [k, c] of this.chunks) if (k < c0 || k > c2) { this.scene.remove(c); c.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh) o.geometry.dispose(); }); this.chunks.delete(k); }
+    for (let k = c0; k <= c1; k++) if (!this.chunks.has(k)) { this.build(k); if (this.warm) break; }
+    // the next stretch goes up a little each frame, out past the haze, so there's never a hiccup
+    if (this.warm) { if (!this.job) for (let k = c1 + 1; k <= c2; k++) if (!this.chunks.has(k)) { this.start(k); break; } if (this.job) { const t = performance.now(); while (this.job && performance.now() - t < 1.5) this.more(); } }
+    for (const [k, c] of this.chunks) { c.visible = k <= c1; if (k === c1 || c.userData.far !== (this.thin && k * this.CH > S + 200)) { const far = c.userData.far = !!this.thin && k * this.CH > S + 200; for (const im of c.userData.veg) im.count = far ? Math.ceil(im.userData.n * 0.45) : im.userData.n; } }
     this.warm = true; const o = this.at(S); this.sea.position.x = o.x; this.sea.position.z = o.z;
     const pink = clamp(mixLeg(clamp(S + 60, 0, TRIP - 1), l => l.pink ? 1 : 0), 0, 1); this.sea.material.color.copy(this.seaBlue).lerp(this.seaPink, pink);
   }
@@ -160,42 +178,46 @@ export class Road {
     for (let i = 0; i <= n; i++) { const s = V.s - SLIP + (SLIP + 46) * i / n, w = lot(s), near = Math.abs(s - V.s) < 13; [-3.7, -4 - 5.4 * w, -4 - 5.4 * w - (near ? 8 : 0)].forEach((d, j) => { this.at(s, d, O); pos.push(O.x, O.y + (j ? 0.012 : 0.02), O.z); uv.push(d / 7, s / 7); C.set(near && j ? 0xa7a39a : 0x5d5b58); col.push(C.r, C.g, C.b); }); if (i) for (let j = 0; j < 2; j++) { const a = row - 3 + j, b = row + j; idx.push(a, b, a + 1, a + 1, b, b + 1); } row += 3; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, this.landMat2 ||= Object.assign(this.landMat.clone(), { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; return m;
   }
-  build(k) {
-    const g = new THREE.Group(), s0 = k * this.CH, r = rng(k * 7919 + 13), mid = clamp(s0 + this.CH / 2, 0, TRIP - 1), li = legAt(mid), leg = LEGS[li]; g.userData.tick = []; const O = {};
+  start(k) { const g = new THREE.Group(); g.userData = { tick: [], veg: [] }; this.job = { k, g, it: this.parts(k, g) }; }
+  more() { const j = this.job; if (!j.it.next().done) return; this.job = null; this.chunks.set(j.k, j.g); this.scene.add(j.g); }
+  /** Finish stretch k right now. */
+  build(k) { if (this.job?.k !== k) { if (this.job) { const j = this.job; this.job = null; this.start(k); while (this.job) this.more(); this.job = j; return; } this.start(k); } while (this.job) this.more(); }
+  /** One 80 m stretch of country, a bit at a time. */
+  *parts(k, g) {
+    const s0 = k * this.CH, r = rng(k * 7919 + 13), mid = clamp(s0 + this.CH / 2, 0, TRIP - 1), li = legAt(mid), leg = LEGS[li]; const O = {};
     const ND = [-520, -300, -190, -125, -80, -50, -30, -17, -10, -6.6, -4.6, 4.6, 6.6, 10, 17, 30, 50, 80, 125, 190, 300, 520], NS = 11, pos = [], col = [], uv = [], idx = [], ca = new THREE.Color(), cb = new THREE.Color();
     for (let i = 0; i < NS; i++) { const s = s0 + i / (NS - 1) * this.CH, sc = clamp(s, 0, TRIP - 1), j = legAt(sc), A = LEGS[j], B = LEGS[j + 1] || A, t = smooth(A.s0 + A.len - 90, A.s0 + A.len, sc);
-      for (const d of ND) { this.at(s, d, O); const y = this.land(s, d); pos.push(O.x, y, O.z); uv.push(O.x / 7, O.z / 7); const n = noise(s / 33, d / 33); ca.set(A.g[0]).lerp(cb.set(A.g[1]), n); const cc = ca.clone(); ca.set(B.g[0]).lerp(cb.set(B.g[1]), n); cc.lerp(ca, t); if (Math.abs(d) < 9) cc.lerp(cb.set(0xb0683f), 0.62); if (y < -5.3) cc.lerp(cb.set(0xf0e2c0), 0.6); col.push(cc.r, cc.g, cc.b); } }
+      for (const d of ND) { this.at(s, d, O); const y = this.land(s, d); pos.push(O.x, y, O.z); uv.push(O.x / 7, O.z / 7); const n = noise(s / 33, d / 33); ca.set(A.g[0]).lerp(cb.set(A.g[1]), n); const cc = ca.clone(); ca.set(B.g[0]).lerp(cb.set(B.g[1]), n); cc.lerp(ca, t); if (Math.abs(d) < 9) cc.lerp(cb.set(0xb0683f), 0.62); if (y < -5.3) cc.lerp(cb.set(0xf0e2c0), 0.6); col.push(cc.r, cc.g, cc.b); } yield; }
     for (let i = 0; i < NS - 1; i++) for (let j = 0; j < ND.length - 1; j++) { const a = i * ND.length + j, b = a + ND.length; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     const land = new THREE.BufferGeometry(); land.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); land.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); land.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); land.setIndex(idx); land.computeVertexNormals();
-    const L = new THREE.Mesh(land, this.landMat); L.receiveShadow = true; L.userData.own = 1; g.add(L);
+    const L = new THREE.Mesh(land, this.landMat); L.receiveShadow = true; L.renderOrder = 5; g.add(L);
     const rp = [], ru = [], ri = [], RS = 21; for (let i = 0; i < RS; i++) { const s = s0 + i / (RS - 1) * this.CH; for (const e of [-1, 1]) { this.at(s, e * 4.8, O); rp.push(O.x, O.y, O.z); ru.push(e / 2 + 0.5, s / 10); } if (i) { const a = i * 2; ri.push(a - 2, a - 1, a, a, a - 1, a + 1); } }
-    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); rg.setIndex(ri); rg.computeVertexNormals(); const R = new THREE.Mesh(rg, this.roadMat); R.receiveShadow = true; R.userData.own = 1; g.add(R);
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); rg.setIndex(ri); rg.computeVertexNormals(); const R = new THREE.Mesh(rg, this.roadMat); R.receiveShadow = true; R.renderOrder = 4; g.add(R); yield;
     // vegetation
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sv = new THREE.Vector3();
-    for (const [kind, n, d0, d1, a, b, side] of leg.veg) { const cnt = n * 2, im = new THREE.InstancedMesh(P.bush[kind](), this.vegMat, cnt); let c = 0;
-      for (let i = 0; i < cnt; i++) { const sgn = side || (i % 2 ? 1 : -1), d = sgn * (d0 + (d1 - d0) * r() ** 1.5), s = s0 + r() * this.CH, y = this.land(s, d); if (y < -5.2 || (d < 0 && d > -46 && lot(s) > 0) || !clear(s, d, kind === 'dune' ? 30 : 2)) continue; this.at(s, d, O); const k2 = a + (b - a) * r();
+    for (const [kind, n, d0, d1, a, b, side] of leg.veg) { const cnt = n * 2, im = new THREE.InstancedMesh(P.bush[kind](), this.vegMat, cnt); let c = 0; yield;
+      for (let i = 0; i < cnt; i++) { if (i % 12 === 11) yield; const sgn = side || (i % 2 ? 1 : -1), d = sgn * (d0 + (d1 - d0) * r() ** 1.5), s = s0 + r() * this.CH, y = this.land(s, d); if (y < -5.2 || (d < 0 && d > -46 && lot(s) > 0) || !clear(s, d, kind === 'dune' ? 30 : 2)) continue; this.at(s, d, O); const k2 = a + (b - a) * r();
         e.set((r() - 0.5) * 0.12, kind === 'leaning' ? -O.a - 0.3 + r() * 0.6 : r() * 6.28, (r() - 0.5) * 0.12); im.setMatrixAt(c++, m.compose(v.set(O.x, y - 0.1, O.z), q.setFromEuler(e), sv.set(k2, k2 * (0.85 + r() * 0.3), k2))); }
-      im.count = c; im.castShadow = kind !== 'dune' && kind !== 'spinifex' && kind !== 'canola'; im.receiveShadow = false; if (c) { im.computeBoundingSphere(); g.add(im); } else im.dispose(); }
+      im.count = c; im.castShadow = kind !== 'dune' && kind !== 'spinifex' && kind !== 'canola'; im.receiveShadow = false; im.userData.n = c; if (c) { im.computeBoundingSphere(); im.material = this.vegMat; g.add(im); g.userData.veg.push(im); } else im.dispose(); yield; }
     // furniture
     const put = (o, s, d, yaw = 0, dy = 0) => { this.at(s, d, O); o.position.set(O.x, this.land(s, d) + dy, O.z); o.rotation.y = -O.a + yaw; g.add(o); if (o.tick) g.userData.tick.push(o.tick); return o; };
     if (s0 >= 0 && s0 < TRIP) {
-      for (const [mat, w] of [[postMat, 0.1], [reflMat, 0.104]]) { const im = new THREE.InstancedMesh(w === 0.1 ? postGeo : reflGeo, mat, 8); let c = 0; for (let i = 0; i < 4; i++) for (const sg of [-1, 1]) { const s = s0 + i * 20, d = sg * 5.3; if (sg < 0 && lot(s) > 0) continue; this.at(s, d, O); im.setMatrixAt(c++, m.compose(v.set(O.x, this.land(s, d), O.z), q.setFromEuler(e.set(0, -O.a, 0)), sv.set(1, 1, 1))); } im.computeBoundingSphere(); g.add(im); }
-      if (leg.town) for (let i = 0; i < 4; i++) { const sg = i % 2 ? 1 : -1; if ((sg === ROUTE.side && leg.sea) || (sg < 0 && lot(s0 + 12 + i * 18) > 0) || !clear(s0 + 12 + i * 18, sg * 25, 9)) continue; put(P.makeHouse([0xe2d8c4, 0xb8795a, 0xd3c6a8, 0xc9cfc8][Math.floor(r() * 4)], [0x7a3b2e, 0x4d5a5c, 0x8f938f][Math.floor(r() * 3)]), s0 + 12 + i * 18, sg * (22 + r() * 5), sg > 0 ? -Math.PI / 2 : Math.PI / 2); }
+      for (const [mat, w] of [[postMat, 0.1], [reflMat, 0.104]]) { const im = new THREE.InstancedMesh(w === 0.1 ? postGeo : reflGeo, mat, 8); let c = 0; for (let i = 0; i < 4; i++) for (const sg of [-1, 1]) { const s = s0 + i * 20, d = sg * 5.3; if (sg < 0 && lot(s) > 0) continue; this.at(s, d, O); im.setMatrixAt(c++, m.compose(v.set(O.x, this.land(s, d), O.z), q.setFromEuler(e.set(0, -O.a, 0)), sv.set(1, 1, 1))); } im.computeBoundingSphere(); g.add(im); yield; }
+      if (leg.town) for (let i = 0; i < 4; i++) { const sg = i % 2 ? 1 : -1; if ((sg === ROUTE.side && leg.sea) || (sg < 0 && lot(s0 + 12 + i * 18) > 0) || !clear(s0 + 12 + i * 18, sg * 25, 9)) continue; put(P.makeHouse([0xe2d8c4, 0xb8795a, 0xd3c6a8, 0xc9cfc8][Math.floor(r() * 4)], [0x7a3b2e, 0x4d5a5c, 0x8f938f][Math.floor(r() * 3)]), s0 + 12 + i * 18, sg * (22 + r() * 5), sg > 0 ? -Math.PI / 2 : Math.PI / 2); yield; }
       if (leg.turbines && k % 2 === 0) put(P.makeTurbine(), s0 + 40, (k % 4 ? 1 : -1) * (120 + r() * 60), 0.4);
-      if (!leg.town && !leg.sea && k % 5 === 2) put(P.makeWindpump(), s0 + 50, 34 + r() * 14);
+      if (!leg.town && !leg.sea && k % 5 === 2) put(P.makeWindpump(), s0 + 50, 34 + r() * 14); yield;
       const into = s0 - leg.s0; if (leg.lighthouse && into > 200 && into <= 200 + this.CH) put(P.makeLighthouse(), s0 + 40, 46 * ROUTE.side);
       if (into >= 0 && into < this.CH && li && k) put(P.makeSign(leg.name.toUpperCase(), { w: 3.6, h: 1.0, bg: leg.pink ? '#c33a6b' : '#0c6b3d' }), s0 + 70, -7.4);
-      if (into >= 320 && into < 320 + this.CH) { const n1 = LEGS[li + 1]; const t = [n1 ? `${n1.name}  ${Math.round(n1.km - kmAt(s0 + 30))}` : 'Caravan Park  9', `${ROUTE.to}  ${Math.max(9, Math.round(KM_TOTAL - kmAt(s0 + 30)))}`]; put(P.makeSign([...new Set(t)].join('\n'), { w: 3.6, h: 1.7 }), s0 + 30, -7.6); }
-      if (into >= 480 && into < 480 + this.CH) put(P.makeWarnSign(leg.id === 6 ? 'COWS|NEXT|24 KM' : leg.id === 3 ? 'emu' : 'roo'), s0 + 20, -6.6);
+      if (into >= 320 && into < 320 + this.CH) { const n1 = LEGS[li + 1]; const t = [n1 ? `${n1.name}  ${Math.round(n1.km - kmAt(s0 + 30))}` : 'Caravan Park  9', `${ROUTE.to}  ${Math.max(9, Math.round(KM_TOTAL - kmAt(s0 + 30)))}`]; put(P.makeSign([...new Set(t)].join('\n'), { w: 3.6, h: 1.7 }), s0 + 30, -7.6); yield; }
+      if (into >= 480 && into < 480 + this.CH) put(P.makeWarnSign(leg.id === 6 ? 'COWS|NEXT|24 KM' : leg.id === 3 ? 'emu' : 'roo'), s0 + 20, -6.6); yield;
       for (const l of SPOTS) {
-        if (l.sign && l.at >= s0 && l.at < s0 + this.CH) put(P.makeSign(l.sign, { w: 3.6, h: 1.35, bg: '#6b3f22' }), l.at, -7.5);
-        if (l.s >= s0 && l.s < s0 + this.CH) { const o = put(l.make(), l.s, l.d, l.yaw); if (l.sea) o.position.y = l.deck ? Math.max(-3.4, this.land(l.s, l.d - 44 * ROUTE.side) + 0.35) : -5.6; }
+        if (l.sign && l.at >= s0 && l.at < s0 + this.CH) put(P.makeSign(l.sign, { w: 3.6, h: 1.35, bg: '#6b3f22' }), l.at, -7.5); yield;
+        if (l.s >= s0 && l.s < s0 + this.CH) { const o = put(ready(l), l.s, l.d, l.yaw); if (l.sea) o.position.y = l.deck ? Math.max(-3.4, this.land(l.s, l.d - 44 * ROUTE.side) + 0.35) : -5.6; }
       }
       for (const V of SERVOS) {
-        for (const [back, txt] of [[330, 'FUEL  500 m'], [200, "FUEL  NEXT LEFT"]]) if (V.s - back >= s0 && V.s - back < s0 + this.CH) put(P.makeSign(txt, { w: 3.6, h: 0.95, bg: '#1b4f9c' }), V.s - back, -7.4);
+        for (const [back, txt] of [[330, 'FUEL  500 m'], [200, "FUEL  NEXT LEFT"]]) if (V.s - back >= s0 && V.s - back < s0 + this.CH) put(P.makeSign(txt, { w: 3.6, h: 0.95, bg: '#1b4f9c' }), V.s - back, -7.4); yield;
         if (V.s >= s0 && V.s < s0 + this.CH) { put(P.makeServo(V.name.toUpperCase()), V.s, -20, Math.PI / 2, 0.06); put(P.makePriceBoard(V.price), V.s - 34, -12.5, 0, 0); g.add(this.forecourt(V)); }
       }
     }
-    this.scene.add(g); return g;
   }
 }

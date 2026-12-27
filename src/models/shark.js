@@ -1,7 +1,7 @@
 // BYD Shark 6, modelled from its published dimensions (5457 x 1971 x 1925 mm, 3260 wheelbase, 265/65 R18).
 // Local space: metres, forward -Z, right +X, origin on the ground at mid length. `s` runs from the nose back.
 import { GORE, CRACK } from '../crash.js';
-import { THREE, Builder, grid, rbox, box, cyl, sph, tube, extrude, roundPoly, rectPts, curve, lerp, clamp, smooth, std, tex, M, shape, xf, outward } from '../lib.js';
+import { THREE, Builder, grid, rbox, box, cyl, sph, tube, extrude, roundPoly, rectPts, curve, lerp, clamp, smooth, std, tex, M, shape, xf, tidy, outward } from '../lib.js';
 
 // Proportions are scaled off BYD Australia's side-on studio photo; details off CarExpert and Auto Express photos.
 const LEN = 5.457, Z = s => s - LEN / 2;
@@ -272,11 +272,12 @@ export function makeShark() {
 
   const car = b.build({ receive: true }), casters = new Set([paint, clad, dkclad, M.gloss, M.rubber]);
   for (const m of car.children) m.castShadow = casters.has(m.material); // trim adds nothing to the shadow but cost
+  tidy(car, [paint, M.tail, M.lamp]);
   // ---- wheels (separate so they roll and steer)
   car.wheels = [];
   const rimMat = std(0x15171a, 0.35, 0.6), wb = new Builder();
   const faceMat = std(0x17191c, 0.3, 0.6); car.rims = [rimMat, faceMat]; wheelGeo(wb, { r: R_TYRE, w: 0.265, rim: 0.256, matRim: rimMat, matFace: faceMat, road: true }, [0, 0, 0]);
-  const proto = wb.build(); for (const m of proto.children) m.castShadow = m.material === M.rubber;
+  const proto = wb.build(); for (const m of proto.children) m.castShadow = m.material === M.rubber; tidy(proto, car.rims);
   for (const [x, z, front] of [[-1, AX_F, 1], [1, AX_F, 1], [-1, AX_R, 0], [1, AX_R, 0]]) {
     const pivot = new THREE.Group(), w = proto.clone(); pivot.position.set(x * 0.83, R_TYRE, Z(z));
     if (x < 0) pivot.scale.x = -1;

@@ -18,6 +18,7 @@ import { Cab } from './cab.js';
 import { rigBoxes } from './talk.js';
 import * as A from './audio.js';
 import { Pad } from './pad.js';
+import { Quality } from './quality.js';
 import { prefs, setPref, SETTINGS } from './prefs.js';
 import { $, el, hud, clearHud, onTap, flash, card, closeCard, stripes, input, vibrate } from './ui.js';
 
@@ -95,7 +96,7 @@ const STAGES = [
 ];
 const CROWN = '<svg class="crown" viewBox="0 0 120 80" aria-hidden="true"><path d="M12 66 5 20l27 20L60 6l28 34 27-20-7 46z" fill="#f0b63c" stroke="#8a5a12" stroke-width="4" stroke-linejoin="round"/><path d="M12 66h96v10H12z" fill="#d9962a" stroke="#8a5a12" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="50" r="7" fill="#c33a2b"/><circle cx="33" cy="54" r="5" fill="#7ab52e"/><circle cx="87" cy="54" r="5" fill="#7ab52e"/></svg>';
 /* global VERSION */
-const G = { renderer, version: VERSION, weak: 0, trip: {}, solo: false, scenes: {}, cur: null, dt: 0.016, auto: null, paused: false,
+const G = { renderer, version: VERSION, trip: {}, solo: false, scenes: {}, cur: null, dt: 0.016, auto: null, paused: false,
   // upgrades: cash earned from each stage, spent in the Shed
   cash: store.get('cash', 0), own: store.get('own', []), off: store.get('off', []),
   has(id) { return G.own.includes(id) && !G.off.includes(id); },
@@ -120,22 +121,20 @@ const G = { renderer, version: VERSION, weak: 0, trip: {}, solo: false, scenes: 
   keep(name) { if (!G.solo && !G.trip.just) store.set('save', { name, trip: G.trip }); },
   /** Scrap this go and have another: from the last town if you're on the road. */
   again() { const c = G.cur; G.run++; G.paused = false; c.exit(); c.enter(c.cp > 0 ? { from: c.cp } : undefined); },
-  go(name) { if (G.cur && G.king && !store.get('crowned', false)) return G.crown(() => G.go(name)); const run = ++G.run; if (name === 'menu') { if (G.name === 'dongara' && G.cur?.end === 1 && !G.solo) store.set('save', null); } else if (name !== 'pack') G.keep(name); G.cur && G.cur.exit(); $('#wipe').classList.add('on'); const f = () => { if (G.run !== run) return; const C = { menu: Menu, pack: Pack, hitch: Hitch, drive: Drive, park: Park, south: South, dongara: Dongara }[name]; G.cur = G.scenes[name] ||= new C(G); G.name = name; G.rode = G.seat; resize(); G.cur.enter(); requestAnimationFrame(() => $('#wipe').classList.remove('on')); }; G.cur = null; clearHud(); DEBUG ? f() : setTimeout(f, 260); },
+  go(name) { if (G.cur && G.king && !store.get('crowned', false)) return G.crown(() => G.go(name)); const run = ++G.run; if (name === 'menu') { if (G.name === 'dongara' && G.cur?.end === 1 && !G.solo) store.set('save', null); } else if (name !== 'pack') G.keep(name); G.cur && G.cur.exit(); $('#wipe').classList.add('on'); const f = () => { if (G.run !== run) return; const C = { menu: Menu, pack: Pack, hitch: Hitch, drive: Drive, park: Park, south: South, dongara: Dongara }[name]; G.cur = G.scenes[name] ||= new C(G); G.name = name; G.rode = G.seat; resize(); G.cur.enter(); G.quality.open(name); requestAnimationFrame(() => $('#wipe').classList.remove('on')); }; G.cur = null; clearHud(); DEBUG ? f() : setTimeout(f, 260); },
   pause() { if (G.paused || !G.cur || G.name === 'menu' || $('#modal').classList.contains('open')) return; G.paused = true; A.quiet(); card(`${stripes}<h2>Smoko</h2><p>Paused. Stretch the legs, check the straps.</p>`, [['Keep going', () => { closeCard(); G.paused = false; }, 1], ['Start again', () => { closeCard(); G.again(); }], ['Main menu', () => { closeCard(); G.paused = false; G.go('menu'); }], [A.isMuted() ? 'Sound on' : 'Sound off', e => { A.setMuted(!A.isMuted()); store.set('mute', A.isMuted()); e.target.textContent = A.isMuted() ? 'Sound on' : 'Sound off'; }], ...(G.pad?.dev.size ? [['Controller', () => G.pad.ask()]] : [])]); },
 };
-let dpr = Math.min(devicePixelRatio || 1, 2), slow = 0, seen = 0;
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h); if (G.cur) { G.cur.cam.aspect = w / h; G.cur.cam.updateProjectionMatrix(); } document.body.classList.toggle('tall', h > w); }
-addEventListener('resize', resize);
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(G.quality.dpr); renderer.setSize(w, h); if (G.cur) { G.cur.cam.aspect = w / h; G.cur.cam.updateProjectionMatrix(); } document.body.classList.toggle('tall', h > w); }
+G.resize = resize; addEventListener('resize', resize);
 function step(dt) { G.dt = dt; G.pad.poll(dt); if (G.cur && !G.paused && !G.pad.open) G.cur.update(dt); }
-const render = () => { const c = G.cur; if (!c) return; const s = !!c.inSeat; if (s !== G.sat) { G.sat = G.cab.on = s; document.body.classList.toggle('inseat', s); } if (s) G.cab.render(renderer, c.scene, c.cam, c.rear); else renderer.render(c.scene, c.cam); };
+const render = () => { const c = G.cur; if (!c) return; G.quality.ground(); const s = !!c.inSeat; if (s !== G.sat) { G.sat = G.cab.on = s; document.body.classList.toggle('inseat', s); } if (s) G.cab.render(renderer, c.scene, c.cam, c.rear); else renderer.render(c.scene, c.cam); };
 let last = 0; function loop(t) {
-  requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; if (raw > 0.5) return; const dt = Math.min(0.05, raw); step(dt); render();
-  // drop resolution, then shadows, if the phone can't hold about 40 fps
-  if (G.cur && !G.paused && G.cur.live !== false) { seen++; if (raw > 0.026) slow++; if (seen >= 150) { if (slow > 75) { if (dpr > 1) { dpr = Math.max(1, dpr - 0.35); resize(); } else if (renderer.shadowMap.enabled && G.weak++ > 0) { renderer.shadowMap.enabled = false; G.cur.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } else G.weak ??= 1; } seen = slow = 0; } }
+  requestAnimationFrame(loop); const raw = (t - last) / 1000; if (G.quality.skip(raw)) return; last = t; if (raw > 0.5) return; const dt = Math.min(0.05, raw); step(dt); render();
+  if (G.cur && !G.paused && G.cur.live !== false) G.quality.tick(raw);
 }
 async function boot() {
   await Promise.all(['64px "Spicy Rice"', '600 40px "Barlow Condensed"', '700 40px "Barlow Condensed"'].map(f => document.fonts.load(f, 'Bertie 1.5'))).catch(() => {});
-  $('#stage').append(renderer.domElement); A.setMuted(store.get('mute', false)); G.shark = makeShark(); G.bertie = makeBertie(); G.setMods = fitMods(G.shark, G.bertie); G.cab = new Cab(G); G.pad = new Pad(G); G.fit(); resize(); G.go('menu'); if (G.king && !store.get('crowned', false)) G.crown(() => G.go('menu')); $('#boot').remove(); newer().then(u => { G.update = u; if (u && G.name === 'menu' && !G.cur?.inShed) G.cur?.news(); }); if (!DEBUG) requestAnimationFrame(loop);
+  $('#stage').append(renderer.domElement); A.setMuted(store.get('mute', false)); G.shark = makeShark(); G.bertie = makeBertie(); G.setMods = fitMods(G.shark, G.bertie); G.cab = new Cab(G); G.pad = new Pad(G); G.fit(); G.quality = new Quality(G, store); resize(); G.go('menu'); if (G.king && !store.get('crowned', false)) G.crown(() => G.go('menu')); $('#boot').remove(); newer().then(u => { G.update = u; if (u && G.name === 'menu' && !G.cur?.inShed) G.cur?.news(); }); if (!DEBUG) requestAnimationFrame(loop);
 }
 addEventListener('pointerdown', () => A.audioInit(), { once: true }); addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { G.pause(); A.suspend(); } else A.resume(); });
