@@ -116,7 +116,7 @@ const G = { renderer, version: VERSION, trip: {}, solo: false, scenes: {}, cur: 
   /** Do f in ms, but only if this go at the stage is still on, and never while something's covering the screen. */
   later(ms, f) { const run = G.run, t = () => { if (G.run !== run) return; if (G.paused || G.pad?.open || document.hidden) setTimeout(t, 150); else f(); }; setTimeout(t, ms); }, run: 0,
   /** Forget everything that's been earned. Settings, mirror positions and the controller's setup stay. */
-  forget() { for (const [k, v] of Object.entries({ cash: 0, own: [], off: [], seat: false, elite: [], crowned: false, save: null, trip: 0, park: 0, dongara: 0 })) store.set(k, v); G.cash = 0; G.own = []; G.off = []; G.won = []; G.seat = G.rode = false; G.trip = {}; G.fit(); },
+  forget() { for (const [k, v] of Object.entries({ cash: 0, own: [], off: [], seat: false, elite: [], crowned: false, save: null, trip: 0, park: 0, dongara: 0, slid: 0 })) store.set(k, v); G.cash = 0; G.own = []; G.off = []; G.won = []; G.seat = G.rode = false; G.trip = {}; G.fit(); },
   /** Remember how far the trip has got, so it can be carried on from the menu. */
   keep(name) { if (!G.solo && !G.trip.just) store.set('save', { name, trip: G.trip }); },
   /** Scrap this go and have another: from the last town if you're on the road. */
